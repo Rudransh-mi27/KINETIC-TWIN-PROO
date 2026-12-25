@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Subtle themed scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(119, 216, 208, 0.25);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(119, 216, 208, 0.45);
+  }
+}
+
+@layer components {
+  .glass-dark {
+    @apply bg-[#173E46]/70 backdrop-blur-md border border-kinetic-border shadow-glass;
+  }
+
+  .glass-light {
+    @apply bg-white/80 backdrop-blur-md border border-kinetic-borderLight shadow-cardLight;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-kinetic-accent px-6 py-3 text-sm font-semibold text-kinetic-bg transition-all duration-200 hover:bg-kinetic-accentLight hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-kinetic-accent/60 focus:ring-offset-2 focus:ring-offset-kinetic-bg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+  }
+
+  .btn-secondary-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-kinetic-accent/35 bg-white/5 px-6 py-3 text-sm font-semibold text-kinetic-text backdrop-blur-sm transition-all duration-200 hover:bg-white/10 hover:border-kinetic-accent/60 focus:outline-none focus:ring-2 focus:ring-kinetic-accent/40;
+  }
+
+  .btn-secondary-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-kinetic-ink/15 bg-white px-6 py-3 text-sm font-semibold text-kinetic-ink transition-all duration-200 hover:border-kinetic-ink/35 hover:bg-kinetic-surface focus:outline-none focus:ring-2 focus:ring-kinetic-accent/50;
+  }
+
+  .surface-badge {
+    @apply inline-flex items-center gap-2 rounded-full border border-kinetic-accent/25 bg-kinetic-accent/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-kinetic-accentLight;
+  }
+
+  .light-badge {
+    @apply inline-flex items-center gap-2 rounded-full border border-kinetic-ink/10 bg-kinetic-bg/5 px-3.5 py-1 text-xs font-semibold tracking-wide text-kinetic-secondary;
+  }
+}
+
+/* Canvas mirroring helper for live webcam feed */
+.mirror-video {
+  transform: scaleX(-1);
+}
