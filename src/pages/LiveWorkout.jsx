@@ -15,9 +15,11 @@ import WebcamPanel from '../components/WebcamPanel';
 import { EXERCISES, getExerciseById } from '../utils/exercises';
 import {
   buildSessionPayload,
+  computeSessionRiskScore,
   createInitialTrackerState,
   processPoseFrame,
 } from '../utils/repTracker';
+import { getPostureCue } from '../utils/voicePrompts';
 import { formatDuration, getStatusDotClass } from '../utils/formatters';
 import { saveSession } from '../services/api';
 import { useFeedback } from '../hooks/useFeedback';
@@ -26,7 +28,14 @@ import { useSettings } from '../context/SettingsContext';
 export default function LiveWorkout() {
   const { isLight } = useOutletContext();
   const { settings, updateSetting } = useSettings();
-  const { triggerAlert, announceRep, resetFeedbackState } = useFeedback();
+  const {
+    triggerAlert,
+    announceRep,
+    announceSessionStart,
+    announceFatigue,
+    announceSessionSaved,
+    resetFeedbackState,
+  } = useFeedback();
 
   const [selectedExerciseId, setSelectedExerciseId] = useState('squat');
   const [cameraActive, setCameraActive] = useState(false);
@@ -52,11 +61,12 @@ export default function LiveWorkout() {
     if (!sessionStartRef.current) {
       sessionStartRef.current = Date.now();
     }
+    announceSessionStart(selectedExercise.label);
     const interval = window.setInterval(() => {
       setElapsedSec(Math.floor((Date.now() - sessionStartRef.current) / 1000));
     }, 500);
     return () => window.clearInterval(interval);
-  }, [cameraActive, selectedExercise.backendSupported]);
+  }, [cameraActive, selectedExercise.backendSupported, selectedExercise.label, announceSessionStart]);
 
   const appendLog = useCallback((entry) => {
     setFeedbackLog((prev) => [
@@ -70,6 +80,7 @@ export default function LiveWorkout() {
       setLiveMetrics(metrics);
       if (!metrics || !selectedExercise.backendSupported) return;
 
+      const prevFatigue = trackerRef.current.fatigueDetected;
       const { state, completedRep, liveFeedback } = processPoseFrame(
         trackerRef.current,
         metrics,
@@ -81,7 +92,12 @@ export default function LiveWorkout() {
 
       if (liveFeedback) {
         setCurrentCue(liveFeedback);
-        const fired = triggerAlert(liveFeedback.message, liveFeedback.severity);
+        const spokenCue = getPostureCue(
+          liveFeedback.type,
+          selectedExerciseId,
+          settings.voiceLanguage
+        );
+        const fired = triggerAlert(spokenCue, liveFeedback.severity);
         if (fired) {
           appendLog({
             severity: liveFeedback.severity,
@@ -90,6 +106,14 @@ export default function LiveWorkout() {
         }
       } else {
         setCurrentCue(null);
+      }
+
+      if (!prevFatigue && state.fatigueDetected) {
+        announceFatigue();
+        appendLog({
+          severity: 'warning',
+          message: `Fatigue drop detected at rep ${state.fatigueAtRep ?? state.repNumber}.`,
+        });
       }
 
       if (completedRep) {
@@ -102,7 +126,15 @@ export default function LiveWorkout() {
         });
       }
     },
-    [selectedExerciseId, selectedExercise.backendSupported, triggerAlert, announceRep, appendLog]
+    [
+      selectedExerciseId,
+      selectedExercise.backendSupported,
+      settings.voiceLanguage,
+      triggerAlert,
+      announceFatigue,
+      announceRep,
+      appendLog,
+    ]
   );
 
   const handleResetSession = () => {
@@ -130,7 +162,9 @@ export default function LiveWorkout() {
     if (!selectedExercise.backendSupported) {
       setSaveResult({
         type: 'error',
-        message: `"${selectedExercise.label}" is not yet confirmed in the backend API enum (squat, pushup, deadlift).`,
+        message: import.meta.env.DEV
+          ? `"${selectedExercise.label}" is not yet confirmed in the backend API enum (squat, pushup, deadlift, bicepCurl).`
+          : `"${selectedExercise.label}" is not available yet.`,
       });
       return;
     }
@@ -153,11 +187,13 @@ export default function LiveWorkout() {
     try {
       const response = await saveSession(payload);
       const savedId = response?.data?.id || response?.id || null;
+      const riskScore = computeSessionRiskScore(payload.reps, payload.fatigueDetected);
       setSaveResult({
         type: 'success',
-        message: 'Workout session confirmed and saved to the backend database.',
+        message: 'Workout session confirmed and saved.',
         sessionId: savedId,
       });
+      announceSessionSaved({ totalReps: payload.totalReps, riskScore });
     } catch (err) {
       submittedRef.current = false;
 
@@ -194,6 +230,24 @@ export default function LiveWorkout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                updateSetting(
+                  'voiceLanguage',
+                  settings.voiceLanguage === 'hinglish' ? 'en' : 'hinglish'
+                )
+              }
+              title="Switch voice coaching language"
+              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                isLight
+                  ? 'border-kinetic-borderLight bg-kinetic-surface text-kinetic-ink hover:border-teal-600/40'
+                  : 'border-white/10 bg-white/5 text-kinetic-accentLight hover:bg-white/10'
+              }`}
+            >
+              {settings.voiceLanguage === 'hinglish' ? 'Hinglish' : 'English'}
+            </button>
+
             <button
               type="button"
               onClick={() => updateSetting('voiceEnabled', !settings.voiceEnabled)}
@@ -267,16 +321,22 @@ export default function LiveWorkout() {
           })}
         </div>
 
-        {/* Lunge / Deadlift mismatch banner */}
         {!selectedExercise.backendSupported && (
           <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-200">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
             <span>
-              <strong>Exercise Mismatch Notice:</strong> Lunges were requested in the initial UI
-              scope, but the supplied backend contract currently accepts only{' '}
-              <code className="font-mono">squat</code>, <code className="font-mono">pushup</code>,
-              and <code className="font-mono">deadlift</code>. Rep counting and session submission
-              for lunges remain disabled until your backend developer confirms support.
+              {import.meta.env.DEV ? (
+                <>
+                  <strong>Exercise Not Supported Yet:</strong> The backend contract currently
+                  accepts <code className="font-mono">squat</code>,{' '}
+                  <code className="font-mono">pushup</code>,{' '}
+                  <code className="font-mono">deadlift</code>, and{' '}
+                  <code className="font-mono">bicepCurl</code>. Rep counting and session submission
+                  remain disabled until backend support is confirmed.
+                </>
+              ) : (
+                'This exercise is coming soon. Tracking and saving are currently unavailable for it.'
+              )}
             </span>
           </div>
         )}

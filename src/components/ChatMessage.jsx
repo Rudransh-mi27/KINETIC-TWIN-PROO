@@ -1,4 +1,4 @@
-import { Bot, Info, User } from 'lucide-react';
+import { Bot, User } from 'lucide-react';
 
 function formatTime(isoString) {
   if (!isoString) return '';
@@ -7,9 +7,110 @@ function formatTime(isoString) {
   return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
+/**
+ * Safely renders inline **bold** and `code` segments as React elements (no raw HTML).
+ */
+function renderInline(text, keyPrefix) {
+  const segments = [];
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match;
+  let idx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      segments.push(
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      segments.push(
+        <code
+          key={`${keyPrefix}-c-${idx}`}
+          className="rounded bg-black/15 px-1 py-0.5 font-mono text-[0.85em]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    lastIndex = match.index + token.length;
+    idx += 1;
+  }
+
+  if (lastIndex < text.length) {
+    segments.push(text.slice(lastIndex));
+  }
+  return segments;
+}
+
+/**
+ * Safely renders basic Markdown (bullet lists, numbered lists, **bold**, paragraphs).
+ */
+function renderMarkdown(content) {
+  const lines = String(content ?? '').split('\n');
+  const blocks = [];
+  let listItems = [];
+  let listType = null; // 'ul' | 'ol'
+
+  const flushList = (keyIdx) => {
+    if (listItems.length === 0) return;
+    if (listType === 'ol') {
+      blocks.push(
+        <ol key={`ol-${keyIdx}`} className="list-decimal pl-5 space-y-1">
+          {listItems.map((item, i) => (
+            <li key={`li-${keyIdx}-${i}`}>{renderInline(item, `ol-${keyIdx}-${i}`)}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      blocks.push(
+        <ul key={`ul-${keyIdx}`} className="list-disc pl-5 space-y-1">
+          {listItems.map((item, i) => (
+            <li key={`li-${keyIdx}-${i}`}>{renderInline(item, `ul-${keyIdx}-${i}`)}</li>
+          ))}
+        </ul>
+      );
+    }
+    listItems = [];
+    listType = null;
+  };
+
+  lines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim();
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    const orderedMatch = trimmed.match(/^\d+[.)]\s+(.*)$/);
+
+    if (bulletMatch) {
+      if (listType === 'ol') flushList(index);
+      listType = 'ul';
+      listItems.push(bulletMatch[1]);
+    } else if (orderedMatch) {
+      if (listType === 'ul') flushList(index);
+      listType = 'ol';
+      listItems.push(orderedMatch[1]);
+    } else {
+      flushList(index);
+      if (trimmed.length > 0) {
+        blocks.push(
+          <p key={`p-${index}`} className="leading-relaxed">
+            {renderInline(trimmed, `p-${index}`)}
+          </p>
+        );
+      }
+    }
+  });
+
+  flushList(lines.length);
+  return blocks;
+}
+
 export default function ChatMessage({ message, light = false }) {
   const isUser = message.role === 'user';
-  const isPendingNotice = message.status === 'pending_integration';
 
   return (
     <div className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
@@ -31,27 +132,21 @@ export default function ChatMessage({ message, light = false }) {
       {/* Bubble */}
       <div className={`max-w-[82%] sm:max-w-[74%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
         <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed border ${
+          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed border space-y-2 ${
             isUser
               ? light
                 ? 'bg-kinetic-bg text-kinetic-text border-kinetic-bg rounded-tr-sm'
                 : 'bg-kinetic-accent text-kinetic-bg font-medium border-kinetic-accent rounded-tr-sm'
-              : isPendingNotice
-              ? light
-                ? 'bg-amber-50 text-amber-950 border-amber-200 rounded-tl-sm'
-                : 'bg-amber-500/10 text-amber-100 border-amber-400/30 rounded-tl-sm'
               : light
               ? 'bg-white text-kinetic-ink border-kinetic-borderLight rounded-tl-sm shadow-sm'
               : 'bg-kinetic-card text-kinetic-text border-kinetic-border rounded-tl-sm'
           }`}
         >
-          {isPendingNotice && (
-            <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-400">
-              <Info className="h-3.5 w-3.5" />
-              <span>Integration Pending</span>
-            </div>
+          {isUser ? (
+            <p className="whitespace-pre-wrap">{message.content}</p>
+          ) : (
+            renderMarkdown(message.content)
           )}
-          <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
         <span
           className={`mt-1 px-1 font-mono text-[10px] ${

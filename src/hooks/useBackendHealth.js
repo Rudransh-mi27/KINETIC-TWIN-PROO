@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { API_BASE_URL, checkHealth } from '../services/api';
+import { API_BASE_URL, IS_DEV, checkHealth } from '../services/api';
 
 /**
- * Checks GET /health on the configured backend API.
+ * Checks service health.
  * Status values: 'checking' | 'online' | 'offline'
  */
 export function useBackendHealth() {
@@ -19,11 +19,20 @@ export function useBackendHealth() {
         setStatus('online');
       } else {
         setStatus('offline');
-        setErrorMessage('Backend responded, but health status was not "ok".');
+        setErrorMessage(
+          IS_DEV
+            ? 'Backend responded, but health status was not "ok".'
+            : 'Service is currently unavailable. Please try again shortly.'
+        );
       }
     } catch (err) {
       setStatus('offline');
-      setErrorMessage(err?.message || 'Backend health check failed.');
+      setErrorMessage(
+        err?.message ||
+          (IS_DEV
+            ? 'Backend health check failed.'
+            : 'Service is currently unavailable. Please try again shortly.')
+      );
     } finally {
       setLastChecked(new Date().toISOString());
     }
@@ -33,5 +42,5 @@ export function useBackendHealth() {
     recheck();
   }, [recheck]);
 
-  return { status, lastChecked, errorMessage, recheck, apiBaseUrl: API_BASE_URL };
+  return { status, lastChecked, errorMessage, recheck, apiBaseUrl: IS_DEV ? API_BASE_URL : null };
 }

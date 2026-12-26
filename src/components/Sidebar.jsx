@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Video,
@@ -7,11 +7,12 @@ import {
   History,
   FileBarChart2,
   Settings,
-  LogOut,
   X,
   RefreshCw,
 } from 'lucide-react';
 import Logo from './Logo';
+
+const IS_DEV = Boolean(import.meta.env.DEV);
 
 const MENU_ITEMS = [
   { label: 'Overview', to: '/app', icon: LayoutDashboard, end: true },
@@ -30,14 +31,24 @@ export default function Sidebar({
   onRecheckHealth,
   isLightWorkspace = false,
 }) {
-  const navigate = useNavigate();
-
   const statusMeta =
     healthStatus === 'online'
-      ? { dot: 'bg-emerald-400', label: 'Backend Connected', tone: 'text-emerald-300' }
+      ? {
+          dot: 'bg-emerald-400',
+          label: IS_DEV ? 'Backend Connected' : 'Online',
+          tone: 'text-emerald-300',
+        }
       : healthStatus === 'checking'
-      ? { dot: 'bg-amber-400 animate-pulse', label: 'Checking Backend…', tone: 'text-amber-300' }
-      : { dot: 'bg-rose-400', label: 'Backend Offline', tone: 'text-rose-300' };
+      ? {
+          dot: 'bg-amber-400 animate-pulse',
+          label: IS_DEV ? 'Checking Backend…' : 'Connecting…',
+          tone: 'text-amber-300',
+        }
+      : {
+          dot: 'bg-rose-400',
+          label: IS_DEV ? 'Backend Offline' : 'Unavailable',
+          tone: 'text-rose-300',
+        };
 
   const containerClasses = isLightWorkspace
     ? 'bg-white border-r border-kinetic-borderLight text-kinetic-ink'
@@ -120,8 +131,8 @@ export default function Sidebar({
             <button
               type="button"
               onClick={onRecheckHealth}
-              title="Re-check backend health"
-              aria-label="Re-check backend health"
+              title={IS_DEV ? 'Re-check backend health' : 'Refresh connection status'}
+              aria-label={IS_DEV ? 'Re-check backend health' : 'Refresh connection status'}
               className={`rounded-lg p-1 transition-colors ${
                 isLightWorkspace
                   ? 'text-kinetic-inkMuted hover:bg-black/5'
@@ -133,37 +144,16 @@ export default function Sidebar({
               />
             </button>
           </div>
-          <p
-            className={`mt-1 font-mono text-[10px] truncate ${
-              isLightWorkspace ? 'text-kinetic-inkMuted' : 'text-kinetic-muted/80'
-            }`}
-          >
-            GET /api/health
-          </p>
+          {IS_DEV && (
+            <p
+              className={`mt-1 font-mono text-[10px] truncate ${
+                isLightWorkspace ? 'text-kinetic-inkMuted' : 'text-kinetic-muted/80'
+              }`}
+            >
+              GET /api/health
+            </p>
+          )}
         </div>
-      </div>
-
-      {/* Logout */}
-      <div
-        className={`border-t p-3 ${
-          isLightWorkspace ? 'border-kinetic-borderLight' : 'border-kinetic-border'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            onCloseMobile?.();
-            navigate('/');
-          }}
-          className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-            isLightWorkspace
-              ? 'text-kinetic-inkMuted hover:bg-rose-50 hover:text-rose-700'
-              : 'text-kinetic-muted hover:bg-rose-500/10 hover:text-rose-300'
-          }`}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          <span>Logout</span>
-        </button>
       </div>
     </div>
   );

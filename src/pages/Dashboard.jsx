@@ -89,7 +89,7 @@ export default function Dashboard() {
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="surface-badge !text-[11px]">KineticTwin Pro Workspace</span>
+            <span className="surface-badge !text-[11px]">KinetiQ Pro Workspace</span>
             <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
               Ready for your next tracked session?
             </h2>
@@ -118,18 +118,22 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Backend Offline Notice */}
+      {/* Service Offline Notice */}
       {health.status === 'offline' && (
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs text-amber-200">
           <div className="flex items-start gap-2.5">
             <ServerCrash className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
             <div>
               <p className="font-semibold text-amber-100">
-                Backend API unreachable ({health.apiBaseUrl})
+                {import.meta.env.DEV && health.apiBaseUrl
+                  ? `Backend API unreachable (${health.apiBaseUrl})`
+                  : 'Service temporarily unavailable'}
               </p>
               <p className="mt-0.5 opacity-90">
                 {health.errorMessage ||
-                  'Start your backend server on port 5050 to load saved sessions and store new workouts.'}
+                  (import.meta.env.DEV
+                    ? 'Verify the backend server is reachable to load saved sessions and store new workouts.'
+                    : 'Unable to load your latest workouts right now. Please try again shortly.')}
               </p>
             </div>
           </div>
@@ -141,7 +145,7 @@ export default function Dashboard() {
             }}
             className="rounded-full border border-amber-300/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-400/20"
           >
-            Retry Health Check
+            {import.meta.env.DEV ? 'Retry Health Check' : 'Try Again'}
           </button>
         </div>
       )}
@@ -151,21 +155,35 @@ export default function Dashboard() {
         <MetricCard
           label="Today's Summary"
           value={loading ? '…' : error ? '—' : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'}`}
-          sublabel={error ? 'Backend unavailable' : `${todayReps} reps logged today`}
+          sublabel={
+            error
+              ? import.meta.env.DEV
+                ? 'Backend unavailable'
+                : 'Unavailable'
+              : `${todayReps} reps logged today`
+          }
           icon={Calendar}
           light={isLight}
         />
         <MetricCard
           label="Completed Sessions"
           value={loading ? '…' : error ? '—' : sessions.length}
-          sublabel={sessions.length === 0 && !error ? 'No saved sessions yet' : 'From GET /api/sessions'}
+          sublabel={
+            sessions.length === 0 && !error
+              ? 'No saved sessions yet'
+              : import.meta.env.DEV
+              ? 'From GET /api/sessions'
+              : 'Saved workouts'
+          }
           icon={Activity}
           light={isLight}
         />
         <MetricCard
           label="Total Repetitions"
           value={loading ? '…' : error ? '—' : totalReps}
-          sublabel="Sum across saved backend history"
+          sublabel={
+            import.meta.env.DEV ? 'Sum across saved backend history' : 'Across all saved workouts'
+          }
           icon={Repeat}
           light={isLight}
         />
@@ -187,8 +205,12 @@ export default function Dashboard() {
       <section className="grid gap-6 lg:grid-cols-12">
         <ChartCard
           title="Recent Session Reps & Risk Trend"
-          subtitle="Built strictly from real backend workout history (up to 12 most recent sessions)"
-          badge="GET /api/sessions"
+          subtitle={
+            import.meta.env.DEV
+              ? 'Built strictly from real backend workout history (up to 12 most recent sessions)'
+              : 'From your up to 12 most recent saved sessions'
+          }
+          badge={import.meta.env.DEV ? 'GET /api/sessions' : 'Recent History'}
           light={isLight}
           className="lg:col-span-7"
         >
@@ -205,7 +227,11 @@ export default function Dashboard() {
             <StatePanel
               type="empty"
               title="No workout sessions recorded yet"
-              message="Complete a webcam workout and save it to POST /api/sessions to populate your performance charts."
+              message={
+                import.meta.env.DEV
+                  ? 'Complete a webcam workout and save it to POST /api/sessions to populate your performance charts.'
+                  : 'Complete and save a workout to populate your performance charts.'
+              }
               action={
                 <Link to="/app/workout" className="btn-primary !py-2.5">
                   Start First Workout

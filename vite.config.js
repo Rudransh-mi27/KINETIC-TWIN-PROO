@@ -7,6 +7,10 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    allowedHosts: ['cartoon-sedan-unrelated.ngrok-free.dev'],
+  },
+  preview: {
+    allowedHosts: ['cartoon-sedan-unrelated.ngrok-free.dev'],
   },
   optimizeDeps: {
     // Exclude MediaPipe WASM wrapper from pre-bundling issues if needed

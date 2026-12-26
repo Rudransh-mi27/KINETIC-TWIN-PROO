@@ -21,7 +21,12 @@ export function useSessions() {
     } catch (err) {
       setSessions([]);
       setCount(0);
-      setError(err?.message || 'Unable to load workout sessions from the backend.');
+      setError(
+        err?.message ||
+          (import.meta.env.DEV
+            ? 'Unable to load workout sessions from the backend.'
+            : 'Unable to load your workouts right now. Please try again later.')
+      );
     } finally {
       setLoading(false);
     }

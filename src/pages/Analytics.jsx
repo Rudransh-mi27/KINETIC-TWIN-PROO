@@ -94,7 +94,11 @@ export default function Analytics() {
       <StatePanel
         type="empty"
         title="No workout sessions to analyze yet"
-        message="Record and save a workout session to POST /api/sessions. Real velocity, fatigue, and joint-angle charts will appear here automatically."
+        message={
+          import.meta.env.DEV
+            ? 'Record and save a workout session to POST /api/sessions. Real velocity, fatigue, and joint-angle charts will appear here automatically.'
+            : 'Record and save a workout session to see your velocity, fatigue, and joint-angle charts here.'
+        }
         action={
           <Link to="/app/workout" className="btn-primary !py-2.5">
             Start a Workout

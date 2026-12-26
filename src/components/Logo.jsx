@@ -1,5 +1,5 @@
 /**
- * Clean geometric brand mark for KineticTwin Pro.
+ * Clean geometric brand mark for KinetiQ Pro.
  * Dual-ring kinetic node silhouette representing movement intelligence & digital twin pose tracking.
  */
 export default function Logo({ variant = 'dark', size = 'md' }) {
@@ -37,7 +37,7 @@ export default function Logo({ variant = 'dark', size = 'md' }) {
             isLight ? 'text-kinetic-ink' : 'text-kinetic-text'
           }`}
         >
-          KineticTwin{' '}
+          KinetiQ{' '}
           <span className={isLight ? 'text-teal-600 font-semibold' : 'text-kinetic-accent font-semibold'}>
             Pro
           </span>

@@ -9,7 +9,6 @@ const NAV_LINKS = [
   { label: 'Features', href: '#features' },
   { label: 'How It Works', href: '#how-it-works' },
   { label: 'Reviews', href: '#reviews' },
-  { label: 'Contact', href: '#contact' },
 ];
 
 export default function Navbar() {
@@ -33,7 +32,7 @@ export default function Navbar() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 sm:h-20 items-center justify-between gap-4">
-          <a href="#home" aria-label="KineticTwin Pro home" className="shrink-0">
+          <a href="#home" aria-label="KinetiQ Pro home" className="shrink-0">
             <Logo variant="dark" />
           </a>
 
@@ -52,12 +51,6 @@ export default function Navbar() {
 
           {/* Desktop actions */}
           <div className="hidden sm:flex items-center gap-3">
-            <Link
-              to="/login"
-              className="rounded-full px-4 py-2 text-sm font-semibold text-kinetic-text/90 transition-colors hover:text-kinetic-accentLight"
-            >
-              Login
-            </Link>
             <Link to="/app" className="btn-primary !px-5 !py-2.5">
               Get Started
               <ArrowRight className="h-4 w-4" />
@@ -93,13 +86,6 @@ export default function Navbar() {
             ))}
           </nav>
           <div className="mt-4 flex flex-col gap-2.5 border-t border-kinetic-border pt-4">
-            <Link
-              to="/login"
-              onClick={() => setMobileOpen(false)}
-              className="btn-secondary-dark w-full justify-center"
-            >
-              Login
-            </Link>
             <Link
               to="/app"
               onClick={() => setMobileOpen(false)}

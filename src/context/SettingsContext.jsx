@@ -7,6 +7,8 @@ const DEFAULT_SETTINGS = {
   audioEnabled: true,
   alertCooldownSec: 4, // Configurable between 3 and 5 seconds
   voiceRate: 1.0,
+  voiceLanguage: 'en', // 'en' | 'hinglish'
+  milestonesEnabled: true,
   workspaceTheme: 'dark', // 'dark' | 'light'
 };
 
@@ -30,6 +32,11 @@ function loadInitialSettings() {
         typeof parsed.voiceRate === 'number'
           ? Math.min(1.4, Math.max(0.8, parsed.voiceRate))
           : DEFAULT_SETTINGS.voiceRate,
+      voiceLanguage: parsed.voiceLanguage === 'hinglish' ? 'hinglish' : 'en',
+      milestonesEnabled:
+        typeof parsed.milestonesEnabled === 'boolean'
+          ? parsed.milestonesEnabled
+          : DEFAULT_SETTINGS.milestonesEnabled,
       workspaceTheme: parsed.workspaceTheme === 'light' ? 'light' : 'dark',
     };
   } catch {

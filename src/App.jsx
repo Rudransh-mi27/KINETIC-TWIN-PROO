@@ -2,8 +2,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { SettingsProvider } from './context/SettingsContext';
 import AppLayout from './components/AppLayout';
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
 import Dashboard from './pages/Dashboard';
 import LiveWorkout from './pages/LiveWorkout';
 import AIChat from './pages/AIChat';
@@ -17,12 +15,10 @@ export default function App() {
     <SettingsProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public marketing & auth UI */}
+          {/* Public landing page */}
           <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
 
-          {/* Main authenticated-style application workspace */}
+          {/* Main application workspace (automatic deviceId isolation, no login required) */}
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="workout" element={<LiveWorkout />} />

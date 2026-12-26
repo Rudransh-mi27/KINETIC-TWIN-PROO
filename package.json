@@ -1,8 +1,8 @@
 {
-  "name": "kinetictwin-pro",
+  "name": "kinetiq-pro",
   "private": true,
   "version": "1.0.0",
-  "description": "KineticTwin Pro — AI-Powered Personal Fitness Intelligence Platform",
+  "description": "KinetiQ Pro — AI-Powered Personal Fitness Intelligence Platform",
   "type": "module",
   "scripts": {
     "dev": "vite",

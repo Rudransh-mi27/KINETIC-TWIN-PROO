@@ -43,20 +43,22 @@ export default function WorkoutHistory() {
             {loading
               ? 'Loading sessions…'
               : error
-              ? 'Could not reach GET /api/sessions'
-              : `${count} total saved session${count === 1 ? '' : 's'} returned by the backend`}
+              ? import.meta.env.DEV
+                ? 'Could not reach GET /api/sessions'
+                : 'Unable to load saved sessions right now'
+              : `${count} total saved session${count === 1 ? '' : 's'}`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {['all', 'squat', 'pushup', 'deadlift'].map((ex) => {
+          {['all', 'squat', 'pushup', 'deadlift', 'bicepCurl'].map((ex) => {
             const active = filterExercise === ex;
             return (
               <button
                 key={ex}
                 type="button"
                 onClick={() => setFilterExercise(ex)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? isLight
                       ? 'bg-kinetic-bg text-kinetic-accent border-kinetic-bg'
@@ -66,7 +68,7 @@ export default function WorkoutHistory() {
                     : 'border-white/10 text-kinetic-muted hover:bg-white/5'
                 }`}
               >
-                {ex}
+                {ex === 'all' ? 'All' : capitalize(ex)}
               </button>
             );
           })}
@@ -108,7 +110,9 @@ export default function WorkoutHistory() {
           title={sessions.length === 0 ? 'No saved sessions yet' : 'No matching sessions'}
           message={
             sessions.length === 0
-              ? 'Complete a live workout session and save it to POST /api/sessions to see it listed here.'
+              ? import.meta.env.DEV
+                ? 'Complete a live workout session and save it to POST /api/sessions to see it listed here.'
+                : 'Complete and save a live workout session to see it listed here.'
               : `No saved workouts match the "${filterExercise}" filter.`
           }
           action={

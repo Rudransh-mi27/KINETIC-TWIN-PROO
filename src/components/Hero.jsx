@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, PlayCircle, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, PlayCircle, CheckCircle2 } from 'lucide-react';
 import HeroVisual from './HeroVisual';
 
 export default function Hero() {
@@ -18,12 +18,7 @@ export default function Hero() {
         <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
           {/* Copy Column */}
           <div className="lg:col-span-6 animate-fade-up">
-            <span className="surface-badge">
-              <Sparkles className="h-3.5 w-3.5 text-kinetic-accent" />
-              AI-Powered Personal Fitness Intelligence Platform
-            </span>
-
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-kinetic-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
+            <h1 className="text-4xl font-extrabold tracking-tight text-kinetic-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
               Train Smarter.{' '}
               <span className="text-kinetic-accent">Move Better.</span>{' '}
               Perform Stronger.

@@ -120,7 +120,7 @@ export default function WebcamPanel({
     // Draw subtle angle pill beside the primary joint when available
     if (metrics?.primaryAngle !== null && Number.isFinite(metrics?.primaryAngle)) {
       const targetIdx =
-        exerciseIdRef.current === 'pushup'
+        exerciseIdRef.current === 'pushup' || exerciseIdRef.current === 'bicepCurl'
           ? metrics.side === 'left'
             ? 13
             : 14

@@ -11,11 +11,8 @@ import {
   Clock,
   Cpu,
   Gauge,
-  Mail,
-  MapPin,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Volume2,
   AlertTriangle,
   MessageSquare,
@@ -96,7 +93,7 @@ const HOW_IT_WORKS = [
     step: '01',
     title: 'Select a Supported Exercise',
     description:
-      'Choose Squat, Push-up, or Deadlift (confirmed by the backend API contract). Camera positioning tips guide setup.',
+      'Choose Squat, Push-up, Deadlift, or Bicep Curl. Camera positioning tips guide setup.',
   },
   {
     step: '02',
@@ -114,7 +111,7 @@ const HOW_IT_WORKS = [
     step: '04',
     title: 'Save & Inspect Backend Reports',
     description:
-      'Submit structured rep data to POST /api/sessions and explore calculated analytics, history, and detailed reports.',
+      'Submit structured rep data and explore calculated analytics, history, and detailed reports.',
   },
 ];
 
@@ -145,7 +142,7 @@ const SAMPLE_REVIEWS = [
 
 const FAQS = [
   {
-    q: 'Does KineticTwin Pro upload or store my webcam video?',
+    q: 'Does KinetiQ Pro upload or store my webcam video?',
     a: 'No. Pose detection runs directly inside your browser via MediaPipe PoseLandmarker. Only structured numeric repetition metrics (angles, durations, velocity, alerts) are sent when you explicitly save a session to the backend API.',
   },
   {
@@ -153,55 +150,37 @@ const FAQS = [
     a: 'No. All angles, knee-tracking ratios, velocity estimates, and risk scores (low, moderate, high) are application-level heuristics based on 2D webcam landmarks. They are informational training feedback and not medical diagnoses or injury assessments.',
   },
   {
-    q: 'Which exercises are confirmed by the backend API?',
-    a: 'The supplied backend contract supports squat, pushup, and deadlift. Lunges were mentioned in the initial frontend brief, so the UI flags them clearly as pending backend confirmation and prevents sending unsupported enum values.',
+    q: 'Which exercises are supported?',
+    a: 'KinetiQ Pro currently supports squat, push-up, deadlift, and bicep curl.',
   },
   {
-    q: 'Is the Kinetic AI Coach connected to a live LLM yet?',
-    a: 'The frontend UI and separated chatService.js layer are complete, but the supplied backend documentation does not currently include an AI chat endpoint. Until a secure backend route is configured via VITE_AI_CHAT_ENDPOINT, the chat transparently reports that integration is pending.',
+    q: 'Is the Kinetic AI Coach live?',
+    a: 'Yes! Kinetic AI Coach is live in both English and Hinglish, and can review exercise technique, movement velocity, fatigue trends, and your saved workout history.',
   },
   {
-    q: 'Do Login and Signup connect to real user authentication?',
-    a: 'No. The current backend contract does not include authentication endpoints. Login and Signup pages provide clean client-side validation and clearly indicate that authentication is not yet connected.',
+    q: 'Do I need to create an account or log in?',
+    a: 'No. Your workout history is automatically isolated to your device using a private anonymous device identifier stored locally in your browser.',
   },
 ];
 
 export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
-  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
-  const [contactNotice, setContactNotice] = useState(null);
-
-  const handleContactSubmit = (e) => {
-    e.preventDefault();
-    if (!contactForm.name.trim() || !contactForm.email.includes('@') || !contactForm.message.trim()) {
-      setContactNotice({
-        type: 'error',
-        text: 'Please complete your name, a valid email address, and a message.',
-      });
-      return;
-    }
-    setContactNotice({
-      type: 'info',
-      text: 'Demo contact form validated. No backend email/contact endpoint is configured in this project yet, so this message was not transmitted.',
-    });
-    setContactForm({ name: '', email: '', message: '' });
-  };
 
   return (
     <div className="min-h-screen bg-kinetic-bg text-kinetic-text">
       <Navbar />
       <Hero />
 
-      {/* 1. Why KineticTwin Pro? (LIGHT SECTION for balanced contrast) */}
+      {/* 1. Why KinetiQ Pro? (LIGHT SECTION for balanced contrast) */}
       <section id="product" className="bg-kinetic-surface py-20 sm:py-24 text-kinetic-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <span className="light-badge">Why KineticTwin Pro?</span>
+            <span className="light-badge">Why KinetiQ Pro?</span>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
               Precision movement intelligence without clinic-grade complexity.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-kinetic-inkMuted">
-              Built for focused solo training, KineticTwin Pro combines browser-native computer
+              Built for focused solo training, KinetiQ Pro combines browser-native computer
               vision with structured backend workout analytics.
             </p>
           </div>
@@ -229,7 +208,6 @@ export default function LandingPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <span className="surface-badge">
-                <Sparkles className="h-3.5 w-3.5 text-kinetic-accent" />
                 Smart AI Features
               </span>
               <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -292,11 +270,10 @@ export default function LandingPage() {
           <div className="max-w-2xl">
             <span className="surface-badge">Supported Exercises</span>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Aligned with the confirmed backend contract.
+              Track your core strength movements.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-kinetic-muted">
-              Exercise enums are strictly validated before session submission so unsupported
-              values are never silently sent to the API.
+              Every supported movement tracks joint depth, tempo, posture alignment, and velocity trends.
             </p>
           </div>
 
@@ -316,12 +293,12 @@ export default function LandingPage() {
                     {ex.backendSupported ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 border border-emerald-400/30">
                         <CheckCircle2 className="h-3 w-3" />
-                        API Ready
+                        Ready
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-400/30">
                         <AlertTriangle className="h-3 w-3" />
-                        Confirm Backend
+                        Coming Soon
                       </span>
                     )}
                   </div>
@@ -329,8 +306,8 @@ export default function LandingPage() {
                   <p className="mt-2 text-xs leading-relaxed text-kinetic-muted">{ex.description}</p>
                 </div>
 
-                <div className="mt-5 border-t border-white/10 pt-3 flex items-center justify-between text-[11px] font-mono text-kinetic-accentLight">
-                  <span>enum: {ex.backendValue || 'unconfirmed'}</span>
+                <div className="mt-5 border-t border-white/10 pt-3 flex items-center justify-between text-[11px] font-medium text-kinetic-accentLight">
+                  <span>{ex.category}</span>
                 </div>
               </div>
             ))}
@@ -357,7 +334,7 @@ export default function LandingPage() {
                   'Mirror-corrected HTML5 canvas skeleton overlay',
                   'Real Math.atan2 joint-angle & back-tilt tracking',
                   'Eccentric / concentric phase breakdown per rep',
-                  'Direct save to POST /api/sessions upon confirmation',
+                  'Save completed sessions directly to your workout history',
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-2.5">
                     <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-teal-600" />
@@ -426,7 +403,7 @@ export default function LandingPage() {
                   <div>
                     <p className="text-sm font-bold text-kinetic-text">Analytics Dashboard Architecture</p>
                     <p className="text-xs text-kinetic-muted">
-                      Populated strictly from GET /api/sessions & /sessions/:id/report
+                      Built automatically from your saved workout sessions
                     </p>
                   </div>
                   <span className="rounded-full border border-kinetic-accent/30 bg-kinetic-accent/10 px-2.5 py-0.5 text-[10px] font-semibold text-kinetic-accentLight">
@@ -504,17 +481,13 @@ export default function LandingPage() {
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-kinetic-inkMuted">
                 A dedicated coaching chat workspace with suggested technique prompts, message
-                history, timestamps, and a cleanly separated{' '}
-                <code className="rounded bg-kinetic-surface px-1.5 py-0.5 font-mono text-xs text-kinetic-bg">
-                  chatService.js
-                </code>{' '}
-                layer ready for your future backend AI endpoint.
+                history, and timestamps — designed to help you review form and pacing at a glance.
               </p>
-              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
                 <span>
-                  Backend chat integration is currently pending. No private API keys are exposed in
-                  the browser, and the UI clearly informs users until an endpoint is configured.
+                  Live in English &amp; Hinglish — ask about form cues, movement velocity, fatigue
+                  trends, or your saved workouts.
                 </span>
               </div>
               <Link
@@ -534,8 +507,8 @@ export default function LandingPage() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-kinetic-ink">Kinetic AI Coach</p>
-                    <p className="text-xs text-amber-700 font-medium">
-                      Awaiting backend chat endpoint
+                    <p className="text-xs text-emerald-700 font-medium">
+                      Online · English &amp; Hinglish
                     </p>
                   </div>
                 </div>
@@ -543,12 +516,12 @@ export default function LandingPage() {
                   <div className="ml-auto max-w-[78%] rounded-2xl rounded-tr-sm bg-kinetic-bg px-4 py-2.5 text-kinetic-text">
                     What does movement velocity mean?
                   </div>
-                  <div className="mr-auto max-w-[85%] rounded-2xl rounded-tl-sm border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
-                    <p className="font-semibold text-amber-800 text-xs uppercase tracking-wide mb-1">
-                      Integration Pending Preview
+                  <div className="mr-auto max-w-[85%] rounded-2xl rounded-tl-sm border border-teal-200 bg-teal-50 px-4 py-3 text-kinetic-ink">
+                    <p className="font-semibold text-teal-800 text-xs uppercase tracking-wide mb-1">
+                      Kinetic AI Coach
                     </p>
-                    AI responses activate once <code className="font-mono">VITE_AI_CHAT_ENDPOINT</code>{' '}
-                    points to a live backend service.
+                    Movement velocity tracks how fast you complete the lifting phase of each rep.
+                    A steady drop across a set usually signals building fatigue.
                   </div>
                 </div>
               </div>
@@ -642,114 +615,31 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 10. Contact + Footer (DARK SECTION) */}
-      <footer id="contact" className="bg-[#0B2026] pt-20 pb-10 text-kinetic-text border-t border-kinetic-border">
+      {/* 10. Footer (DARK SECTION) */}
+      <footer className="bg-[#0B2026] pt-16 pb-10 text-kinetic-text border-t border-kinetic-border">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-12 lg:grid-cols-12 pb-16 border-b border-kinetic-border">
-            <div className="lg:col-span-5">
+          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between pb-10 border-b border-kinetic-border">
+            <div className="max-w-md">
               <Logo variant="dark" size="lg" />
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-kinetic-muted">
+              <p className="mt-4 text-sm leading-relaxed text-kinetic-muted">
                 Your AI-Powered Personal Fitness Intelligence Platform. Real-time webcam movement
                 tracking, velocity insights, and structured workout reports.
               </p>
-              <div className="mt-6 space-y-2.5 text-sm text-kinetic-muted">
-                <p className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 text-kinetic-accent" />
-                  <span>contact@kinetictwin.example (placeholder)</span>
-                </p>
-                <p className="flex items-center gap-2.5">
-                  <MapPin className="h-4 w-4 text-kinetic-accent" />
-                  <span>Browser-first AI Fitness SaaS Architecture</span>
-                </p>
-              </div>
-              <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-relaxed text-kinetic-muted">
-                Disclaimer: KineticTwin Pro provides informational movement estimates and is not a
-                medical device. Consult a qualified professional for medical or rehabilitation
-                advice.
-              </p>
             </div>
 
-            {/* Contact Form UI */}
-            <div className="lg:col-span-7">
-              <form
-                onSubmit={handleContactSubmit}
-                className="rounded-3xl border border-kinetic-border bg-kinetic-card/60 p-6 sm:p-8"
-                noValidate
-              >
-                <h3 className="text-lg font-bold">Send a Message</h3>
-                <p className="mt-1 text-xs text-kinetic-muted">
-                  Frontend-validated form — configure a backend contact route to deliver messages.
-                </p>
-
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="contact-name" className="block text-xs font-medium text-kinetic-muted mb-1.5">
-                      Name
-                    </label>
-                    <input
-                      id="contact-name"
-                      type="text"
-                      value={contactForm.name}
-                      onChange={(e) => setContactForm((p) => ({ ...p, name: e.target.value }))}
-                      placeholder="Your name"
-                      className="w-full rounded-xl border border-kinetic-border bg-[#0E2830] px-3.5 py-2.5 text-sm text-kinetic-text placeholder:text-kinetic-muted/50 focus:border-kinetic-accent focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className="block text-xs font-medium text-kinetic-muted mb-1.5">
-                      Email
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      value={contactForm.email}
-                      onChange={(e) => setContactForm((p) => ({ ...p, email: e.target.value }))}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-kinetic-border bg-[#0E2830] px-3.5 py-2.5 text-sm text-kinetic-text placeholder:text-kinetic-muted/50 focus:border-kinetic-accent focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <label htmlFor="contact-msg" className="block text-xs font-medium text-kinetic-muted mb-1.5">
-                    Message
-                  </label>
-                  <textarea
-                    id="contact-msg"
-                    rows={3}
-                    value={contactForm.message}
-                    onChange={(e) => setContactForm((p) => ({ ...p, message: e.target.value }))}
-                    placeholder="Ask about KineticTwin Pro or backend setup…"
-                    className="w-full rounded-xl border border-kinetic-border bg-[#0E2830] px-3.5 py-2.5 text-sm text-kinetic-text placeholder:text-kinetic-muted/50 focus:border-kinetic-accent focus:outline-none"
-                  />
-                </div>
-
-                {contactNotice && (
-                  <p
-                    className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
-                      contactNotice.type === 'error'
-                        ? 'border-rose-400/35 bg-rose-500/10 text-rose-200'
-                        : 'border-amber-400/35 bg-amber-500/10 text-amber-200'
-                    }`}
-                  >
-                    {contactNotice.text}
-                  </p>
-                )}
-
-                <button type="submit" className="btn-primary mt-5 !px-6 !py-2.5">
-                  Validate Message
-                </button>
-              </form>
-            </div>
+            <p className="max-w-md rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-kinetic-muted">
+              Disclaimer: KinetiQ Pro provides informational movement estimates and is not a
+              medical device. Consult a qualified professional for medical or rehabilitation
+              advice.
+            </p>
           </div>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-xs text-kinetic-muted">
-            <p>© {new Date().getFullYear()} KineticTwin Pro. Built with React, Vite & Tailwind CSS.</p>
+            <p>© {new Date().getFullYear()} KinetiQ Pro.</p>
             <div className="flex flex-wrap items-center gap-5">
               <a href="#product" className="hover:text-kinetic-accentLight">Product</a>
               <a href="#features" className="hover:text-kinetic-accentLight">Features</a>
               <a href="#how-it-works" className="hover:text-kinetic-accentLight">How It Works</a>
-              <Link to="/login" className="hover:text-kinetic-accentLight">Login</Link>
               <Link to="/app" className="hover:text-kinetic-accentLight">Dashboard</Link>
             </div>
           </div>

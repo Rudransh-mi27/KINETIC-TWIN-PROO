@@ -11,10 +11,10 @@ import {
   Volume2,
   Bell,
   Server,
-  User,
 } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useFeedback } from '../hooks/useFeedback';
+import { getVoiceTestCue } from '../utils/voicePrompts';
 
 export default function Settings() {
   const { health, isLight } = useOutletContext();
@@ -57,9 +57,8 @@ export default function Settings() {
         <Info className="h-4 w-4 shrink-0 mt-0.5" />
         <span>
           Preferences on this page are stored locally in your browser via{' '}
-          <code className="font-mono">localStorage</code> only. They are{' '}
-          <strong>not saved to a cloud account</strong> because no account backend is currently
-          configured.
+          <code className="font-mono">localStorage</code>. No account or login is required — your
+          workout history is automatically tied to this device.
         </span>
       </div>
 
@@ -143,6 +142,65 @@ export default function Settings() {
           </button>
         </div>
 
+        {/* Voice language toggle (English / Hinglish) */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-semibold">Coaching Language</p>
+            <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+              Switch spoken coaching cues between English and Hinglish.
+            </p>
+          </div>
+          <div className="inline-flex rounded-full border border-white/10 bg-black/10 p-1">
+            {[
+              { id: 'en', label: 'English' },
+              { id: 'hinglish', label: 'Hinglish' },
+            ].map((lang) => {
+              const active = settings.voiceLanguage === lang.id;
+              return (
+                <button
+                  key={lang.id}
+                  type="button"
+                  onClick={() => updateSetting('voiceLanguage', lang.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-kinetic-accent text-kinetic-bg shadow-sm'
+                      : isLight
+                      ? 'text-kinetic-inkMuted hover:text-kinetic-ink'
+                      : 'text-kinetic-muted hover:text-kinetic-text'
+                  }`}
+                >
+                  {lang.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Milestones toggle */}
+        <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
+          <div>
+            <p className="text-sm font-semibold">Milestone Callouts</p>
+            <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+              Speaks encouraging cues every 5th rep (5, 10, 15, …).
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings.milestonesEnabled}
+            onClick={() => updateSetting('milestonesEnabled', !settings.milestonesEnabled)}
+            className={`relative h-7 w-12 rounded-full transition-colors ${
+              settings.milestonesEnabled ? 'bg-kinetic-accent' : 'bg-slate-600/60'
+            }`}
+          >
+            <span
+              className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                settings.milestonesEnabled ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+
         {/* Cooldown slider */}
         <div className="border-t border-white/10 pt-4">
           <div className="flex items-center justify-between text-sm">
@@ -172,7 +230,9 @@ export default function Settings() {
         <div className="flex flex-wrap gap-2.5 pt-1">
           <button
             type="button"
-            onClick={() => speak('Voice feedback is ready.')}
+            onClick={() =>
+              speak(getVoiceTestCue(settings.voiceLanguage), { priority: true })
+            }
             disabled={!settings.voiceEnabled || !speechSupported}
             className={`rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40 ${
               isLight
@@ -270,17 +330,27 @@ export default function Settings() {
         </button>
       </section>
 
-      {/* Backend Connection & Account Section */}
+      {/* System Status Section */}
       <section className={`rounded-2xl border p-6 space-y-4 ${cardSurface}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold flex items-center gap-2">
               <Server className="h-4 w-4 text-kinetic-accent" />
-              Backend API Configuration
+              {import.meta.env.DEV ? 'Backend API Configuration' : 'System Status'}
             </h2>
-            <p className="mt-1 font-mono text-xs text-kinetic-accentLight break-all">
-              {health.apiBaseUrl}
-            </p>
+            {import.meta.env.DEV && health.apiBaseUrl ? (
+              <p className="mt-1 font-mono text-xs text-kinetic-accentLight break-all">
+                {health.apiBaseUrl}
+              </p>
+            ) : (
+              <p className={`mt-1 text-xs font-medium ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+                {health.status === 'online'
+                  ? 'All services operational.'
+                  : health.status === 'checking'
+                  ? 'Checking service availability…'
+                  : 'Service is temporarily unavailable.'}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -292,20 +362,8 @@ export default function Settings() {
             }`}
           >
             <RefreshCw className={`h-3.5 w-3.5 ${health.status === 'checking' ? 'animate-spin' : ''}`} />
-            Check /health
+            {import.meta.env.DEV ? 'Check /health' : 'Check Status'}
           </button>
-        </div>
-
-        <div className="border-t border-white/10 pt-4">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <User className="h-4 w-4 text-kinetic-accent" />
-            Account
-          </h3>
-          <p className={`mt-1 text-xs leading-relaxed ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-            Authentication and user profile persistence are not part of the supplied backend API
-            contract. All workout sessions currently read/write directly against the configured API
-            base URL.
-          </p>
         </div>
       </section>
     </div>

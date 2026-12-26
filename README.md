@@ -1,15 +1,15 @@
-# KineticTwin Pro
+# KinetiQ Pro
 
 **Your AI-Powered Personal Fitness Intelligence Platform**
 
-A complete, responsive React + Vite + Tailwind CSS rebuild featuring on-device MediaPipe 33-landmark pose tracking, HTML5 Canvas skeleton overlay, joint-angle calculations (`Math.atan2`), voice & Web Audio feedback, Recharts analytics, Kinetic AI Coach chat interface, and full integration with the supplied KineticTwin backend API contract.
+A complete, responsive React + Vite + Tailwind CSS rebuild featuring on-device MediaPipe 33-landmark pose tracking, HTML5 Canvas skeleton overlay, joint-angle calculations (`Math.atan2`), voice & Web Audio feedback, Recharts analytics, Kinetic AI Coach chat interface, and full integration with the supplied KinetiQ Pro backend API contract.
 
 ---
 
 ## Folder Structure
 
 ```text
-kinetictwin-pro-app/
+kinetiq-pro-app/
 ├── index.html
 ├── package.json
 ├── vite.config.js
@@ -44,9 +44,7 @@ kinetictwin-pro-app/
     │   ├── Dashboard.jsx
     │   ├── LandingPage.jsx
     │   ├── LiveWorkout.jsx
-    │   ├── LoginPage.jsx
     │   ├── Settings.jsx
-    │   ├── SignupPage.jsx
     │   ├── WorkoutHistory.jsx
     │   └── WorkoutReport.jsx
     ├── services/
@@ -79,7 +77,7 @@ kinetictwin-pro-app/
    ```
    Update `VITE_API_BASE_URL` if your backend runs on a different URL:
    - Local default: `http://localhost:5050/api`
-   - Production example: `https://<your-render-app>.onrender.com/api`
+   - Production URL: `https://kinetictwin-pro-1.onrender.com/api`
 
 3. **Start the development server:**
    ```bash
@@ -107,9 +105,9 @@ All requests live in `src/services/api.js`:
 
 ### Items Pending Backend Confirmation
 
-- **Exercise mismatch:** Initial UI requirements included **lunges**, whereas the backend enum currently allows `squat`, `pushup`, and `deadlift`. Lunges are visibly flagged as pending confirmation and blocked from submitting invalid enum values.
-- **Kinetic AI Coach endpoint:** No AI chat route exists in the supplied backend contract. Set `VITE_AI_CHAT_ENDPOINT` in `.env` once a secure backend endpoint is deployed.
-- **Authentication & profile persistence:** Login/Signup pages provide validated UI forms only, and Settings are stored locally in `localStorage`.
+- **Supported exercises:** Backend enum values are `squat`, `pushup`, `deadlift`, and `bicepCurl`.
+- **Kinetic AI Coach:** Connected to `POST /api/chat` with `deviceId`-scoped workout context, English & Hinglish support, and safe Markdown rendering.
+- **Device-based history isolation:** No login/signup is required. A persistent anonymous `kt_device_id` stored in `localStorage` automatically scopes workout history per device. Preferences in Settings are stored locally in `localStorage`.
 - **Contact form delivery:** Validated frontend-only until a contact endpoint is configured.
 
 ---

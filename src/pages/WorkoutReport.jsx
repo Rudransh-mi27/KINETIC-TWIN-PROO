@@ -90,7 +90,11 @@ export default function WorkoutReport() {
         <StatePanel
           type="empty"
           title="No workout reports available yet"
-          message="Once you save a live workout session to POST /api/sessions, its detailed report will be accessible here."
+          message={
+            import.meta.env.DEV
+              ? 'Once you save a live workout session to POST /api/sessions, its detailed report will be accessible here.'
+              : 'Save a live workout session to view its detailed report here.'
+          }
           action={
             <Link to="/app/workout" className="btn-primary !py-2.5">
               Start Live Workout
@@ -106,8 +110,14 @@ export default function WorkoutReport() {
         <div>
           <h2 className="text-lg font-bold">Select a Workout Report</h2>
           <p className={`text-xs mt-1 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-            Choose a saved session below to load its full backend report from{' '}
-            <code className="font-mono">GET /api/sessions/:id/report</code>.
+            {import.meta.env.DEV ? (
+              <>
+                Choose a saved session below to load its full backend report from{' '}
+                <code className="font-mono">GET /api/sessions/:id/report</code>.
+              </>
+            ) : (
+              'Choose a saved session below to view its detailed performance report.'
+            )}
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

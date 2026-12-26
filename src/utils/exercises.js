@@ -1,11 +1,8 @@
 /**
  * Exercise configuration and backend compatibility metadata.
  *
- * IMPORTANT MISMATCH NOTICE:
- * The initial frontend specification requested Squats, Push-ups, and Lunges.
- * The supplied backend API contract allows: "squat", "pushup", "deadlift".
- * Lunges are kept visible in a disabled/confirmation-pending state so the frontend
- * never silently submits an unsupported exercise enum to POST /sessions.
+ * Confirmed backend API contract enum values:
+ *   "squat", "pushup", "deadlift", "bicepCurl"
  */
 
 export const EXERCISES = [
@@ -63,7 +60,7 @@ export const EXERCISES = [
     category: 'Posterior Chain',
     primaryJoint: 'Hip & Knee',
     description:
-      'Supported by the backend contract. Tracks hip hinge angle, torso inclination (back tilt), tempo, and estimated concentric velocity.',
+      'Tracks hip hinge angle, torso inclination (back tilt), tempo, and estimated concentric velocity.',
     cameraAngleHint: 'Film from a clean side profile so shoulder, hip, knee, and ankle landmarks remain unobstructed.',
     thresholds: {
       downAngle: 120,
@@ -79,18 +76,26 @@ export const EXERCISES = [
     ],
   },
   {
-    id: 'lunge',
-    label: 'Lunge',
-    backendValue: null,
-    backendSupported: false,
-    category: 'Lower Body (Unconfirmed)',
-    primaryJoint: 'Knee & Hip',
+    id: 'bicepCurl',
+    label: 'Bicep Curl',
+    backendValue: 'bicepCurl',
+    backendSupported: true,
+    category: 'Upper Body',
+    primaryJoint: 'Elbow & Shoulder',
     description:
-      'Included in initial UI scope, but NOT yet listed in the backend enum (squat, pushup, deadlift). Confirm with the backend developer before enabling session submission.',
-    cameraAngleHint: 'Awaiting backend enum confirmation before live save support is activated.',
-    thresholds: null,
+      'Tracks elbow flexion depth, torso sway (back tilt), eccentric/concentric tempo, and repetition velocity.',
+    cameraAngleHint: 'Stand 1.5–2.5 meters away facing slightly sideways so your shoulder, elbow, wrist, and hip stay clearly visible.',
+    thresholds: {
+      downAngle: 65,
+      upAngle: 155,
+      idealMinAngle: 45,
+      backTiltWarnDeg: 18,
+      backTiltDangerDeg: 28,
+    },
     formCues: [
-      'Exercise tracking and session saving remain gated until backend enum confirmation.',
+      'Keep your elbows pinned close to your sides throughout each curl.',
+      'Avoid swinging your torso backward to lift the weight.',
+      'Lower slowly to full arm extension between repetitions.',
     ],
   },
 ];

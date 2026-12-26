@@ -1,5 +1,5 @@
 /**
- * Formatting helpers shared across KineticTwin Pro pages.
+ * Formatting helpers shared across KinetiQ Pro pages.
  */
 
 export function formatDuration(seconds) {
@@ -78,6 +78,8 @@ export function getStatusDotClass(status) {
 
 export function capitalize(str) {
   if (!str) return '';
+  if (str === 'bicepCurl') return 'Bicep Curl';
+  if (str === 'pushup') return 'Push-up';
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 

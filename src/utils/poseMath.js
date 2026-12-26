@@ -203,6 +203,10 @@ export function extractLiveAngles(landmarks, exerciseId) {
     primaryAngle = elbowAngle;
     primaryLabel = 'Elbow Angle';
     trackingPoint = shoulder;
+  } else if (exerciseId === 'bicepCurl') {
+    primaryAngle = elbowAngle;
+    primaryLabel = 'Elbow Angle';
+    trackingPoint = wrist;
   } else if (exerciseId === 'deadlift') {
     primaryAngle = hipAngle;
     primaryLabel = 'Hip Hinge';
