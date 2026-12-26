@@ -7,36 +7,43 @@ import {
   ScanLine,
   VideoOff,
 } from 'lucide-react';
-import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import {
-  extractLiveAngles,
-  POSE_CONNECTIONS,
-} from '../utils/poseMath';
-
-const MEDIAPIPE_WASM_CDN =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
-const MEDIAPIPE_MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+  closePoseDetector,
+  detectPose,
+  initializePoseDetector,
+} from '../engine/poseDetector';
+import {
+  createFramePacer,
+  getCameraErrorMessage,
+  startWebcam,
+  stopWebcam,
+} from '../engine/webcamManager';
+import { drawSkeletonOverlay } from '../engine/skeletonOverlay';
 
 /**
- * WebcamPanel manages real browser camera access, MediaPipe PoseLandmarker
- * initialization (33 body landmarks), HTML5 Canvas skeleton overlay, and
- * emits real joint-angle measurements to its parent via `onMetrics`.
+ * WebcamPanel manages webcam lifecycle, MediaPipe PoseLandmarker detection,
+ * ~30 FPS pacing, and canvas skeleton rendering via `src/engine/`.
+ *
+ * Raw MediaPipe results are passed to `onPoseFrame(poseResult)` so the parent
+ * runs `engine.processFrame(poseResult)` once per frame and returns overlay
+ * instructions: `{ landmarks, angle, exercise, severity }`.
  */
 export default function WebcamPanel({
-  exerciseId,
-  isTrackingEnabled,
+  engineExercise = 'squat',
+  isTrackingEnabled = true,
+  onBeforeStart,
   onCameraStateChange,
-  onMetrics,
+  onPoseFrame,
   onPoseStatusChange,
   light = false,
 }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
-  const landmarkerRef = useRef(null);
   const rafRef = useRef(null);
-  const lastVideoTimeRef = useRef(-1);
+  const runningRef = useRef(false);
+  const consecutiveErrorsRef = useRef(0);
+  const pacerRef = useRef(createFramePacer(30));
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
@@ -44,17 +51,18 @@ export default function WebcamPanel({
   const [poseStatus, setPoseStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'unavailable'
   const [poseError, setPoseError] = useState(null);
   const [landmarkCount, setLandmarkCount] = useState(0);
+  const [fps, setFps] = useState(0);
 
-  const onMetricsRef = useRef(onMetrics);
-  const exerciseIdRef = useRef(exerciseId);
+  const onPoseFrameRef = useRef(onPoseFrame);
+  const engineExerciseRef = useRef(engineExercise);
   const isTrackingRef = useRef(isTrackingEnabled);
 
   useEffect(() => {
-    onMetricsRef.current = onMetrics;
-  }, [onMetrics]);
+    onPoseFrameRef.current = onPoseFrame;
+  }, [onPoseFrame]);
   useEffect(() => {
-    exerciseIdRef.current = exerciseId;
-  }, [exerciseId]);
+    engineExerciseRef.current = engineExercise;
+  }, [engineExercise]);
   useEffect(() => {
     isTrackingRef.current = isTrackingEnabled;
   }, [isTrackingEnabled]);
@@ -63,277 +71,163 @@ export default function WebcamPanel({
     onPoseStatusChange?.(poseStatus);
   }, [poseStatus, onPoseStatusChange]);
 
-  const drawOverlay = useCallback((landmarks, metrics) => {
+  const clearOverlay = useCallback(() => {
     const canvas = canvasRef.current;
-    const video = videoRef.current;
-    if (!canvas || !video) return;
-
-    const width = video.videoWidth || 640;
-    const height = video.videoHeight || 480;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, width, height);
-
-    if (!landmarks || landmarks.length === 0) return;
-
-    // Draw skeleton connections (mirrored X to match CSS-mirrored video)
-    ctx.save();
-    ctx.lineWidth = Math.max(2.5, width / 260);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(119, 216, 208, 0.88)';
-
-    POSE_CONNECTIONS.forEach(([startIdx, endIdx]) => {
-      const a = landmarks[startIdx];
-      const b = landmarks[endIdx];
-      if (!a || !b) return;
-      if ((a.visibility ?? 1) < 0.35 || (b.visibility ?? 1) < 0.35) return;
-
-      ctx.beginPath();
-      ctx.moveTo((1 - a.x) * width, a.y * height);
-      ctx.lineTo((1 - b.x) * width, b.y * height);
-      ctx.stroke();
-    });
-
-    // Draw landmark points (up to all 33 body landmarks)
-    landmarks.forEach((lm, index) => {
-      if ((lm.visibility ?? 1) < 0.35) return;
-      const x = (1 - lm.x) * width;
-      const y = lm.y * height;
-      const isMajor = index === 11 || index === 12 || index === 23 || index === 24 || index === 25 || index === 26;
-
-      ctx.beginPath();
-      ctx.arc(x, y, isMajor ? 5.5 : 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = isMajor ? '#F5FAFA' : '#A5E8E2';
-      ctx.fill();
-
-      if (isMajor) {
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#102D35';
-        ctx.stroke();
-      }
-    });
-
-    // Draw subtle angle pill beside the primary joint when available
-    if (metrics?.primaryAngle !== null && Number.isFinite(metrics?.primaryAngle)) {
-      const targetIdx =
-        exerciseIdRef.current === 'pushup' || exerciseIdRef.current === 'bicepCurl'
-          ? metrics.side === 'left'
-            ? 13
-            : 14
-          : exerciseIdRef.current === 'deadlift'
-          ? metrics.side === 'left'
-            ? 23
-            : 24
-          : metrics.side === 'left'
-          ? 25
-          : 26;
-      const joint = landmarks[targetIdx];
-      if (joint && (joint.visibility ?? 1) >= 0.45) {
-        const jx = (1 - joint.x) * width + 14;
-        const jy = joint.y * height - 10;
-        const label = `${Math.round(metrics.primaryAngle)}°`;
-
-        ctx.font = '600 13px "JetBrains Mono", monospace';
-        const textWidth = ctx.measureText(label).width;
-        ctx.fillStyle = 'rgba(16, 45, 53, 0.85)';
-        ctx.strokeStyle = 'rgba(119, 216, 208, 0.65)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(jx - 6, jy - 14, textWidth + 12, 22, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#A5E8E2';
-        ctx.fillText(label, jx, jy + 1);
-      }
-    }
-
-    ctx.restore();
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
-
-  const ensureLandmarker = useCallback(async () => {
-    if (landmarkerRef.current) {
-      setPoseStatus('ready');
-      return landmarkerRef.current;
-    }
-
-    setPoseStatus('loading');
-    setPoseError(null);
-    try {
-      const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_CDN);
-      const landmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: MEDIAPIPE_MODEL_URL,
-          delegate: 'GPU',
-        },
-        runningMode: 'VIDEO',
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      });
-      landmarkerRef.current = landmarker;
-      setPoseStatus('ready');
-      return landmarker;
-    } catch (gpuErr) {
-      // Fallback to CPU delegate if WebGL/GPU delegate is unavailable
-      try {
-        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_CDN);
-        const landmarker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: MEDIAPIPE_MODEL_URL,
-            delegate: 'CPU',
-          },
-          runningMode: 'VIDEO',
-          numPoses: 1,
-        });
-        landmarkerRef.current = landmarker;
-        setPoseStatus('ready');
-        return landmarker;
-      } catch (cpuErr) {
-        setPoseStatus('unavailable');
-        setPoseError(
-          'MediaPipe Pose could not load (check internet connectivity for WASM/model assets). Camera preview remains available, but live landmark tracking is paused.'
-        );
-        return null;
-      }
-    }
-  }, []);
-
-  const runDetectionLoop = useCallback(() => {
-    const loop = () => {
-      const video = videoRef.current;
-      const landmarker = landmarkerRef.current;
-
-      if (
-        video &&
-        video.readyState >= 2 &&
-        landmarker &&
-        isTrackingRef.current
-      ) {
-        const nowMs = performance.now();
-        if (video.currentTime !== lastVideoTimeRef.current) {
-          lastVideoTimeRef.current = video.currentTime;
-          try {
-            const results = landmarker.detectForVideo(video, nowMs);
-            const landmarks = results?.landmarks?.[0] || null;
-
-            if (landmarks && landmarks.length > 0) {
-              setLandmarkCount(landmarks.length);
-              const metrics = extractLiveAngles(landmarks, exerciseIdRef.current);
-              drawOverlay(landmarks, metrics);
-              onMetricsRef.current?.(metrics, nowMs);
-            } else {
-              setLandmarkCount(0);
-              drawOverlay(null, null);
-              onMetricsRef.current?.(null, nowMs);
-            }
-          } catch {
-            // Skip isolated frame inference error gracefully
-          }
-        }
-      } else if (!isTrackingRef.current && canvasRef.current) {
-        const ctx = canvasRef.current.getContext('2d');
-        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      }
-
-      rafRef.current = window.requestAnimationFrame(loop);
-    };
-
-    rafRef.current = window.requestAnimationFrame(loop);
-  }, [drawOverlay]);
 
   const stopCamera = useCallback(() => {
+    runningRef.current = false;
     if (rafRef.current) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    if (canvasRef.current) {
-      const ctx = canvasRef.current.getContext('2d');
-      ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-    }
-    lastVideoTimeRef.current = -1;
-    setLandmarkCount(0);
+    stopWebcam(streamRef.current, videoRef.current);
+    streamRef.current = null;
+    pacerRef.current.reset();
+    clearOverlay();
     setCameraActive(false);
+    setCameraLoading(false);
+    setLandmarkCount(0);
+    setFps(0);
     onCameraStateChange?.(false);
-  }, [onCameraStateChange]);
+  }, [clearOverlay, onCameraStateChange]);
+
+  const runLoop = useCallback(function loop(now) {
+    if (!runningRef.current) return;
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    if (video && video.readyState >= 2 && pacerRef.current.shouldProcess(now)) {
+      let poseResult;
+      try {
+        poseResult = detectPose(video, now);
+        consecutiveErrorsRef.current = 0;
+      } catch (err) {
+        consecutiveErrorsRef.current += 1;
+        pacerRef.current.markProcessed(now);
+        if (import.meta.env.DEV) {
+          console.error('Pose detection frame error:', err);
+        }
+        // Circuit breaker: stop immediately on WASM memory errors or repeated failures
+        if (err instanceof WebAssembly.RuntimeError || consecutiveErrorsRef.current >= 3) {
+          runningRef.current = false;
+          if (rafRef.current) {
+            window.cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+          }
+          clearOverlay();
+          closePoseDetector();
+          setLandmarkCount(0);
+          setFps(0);
+          setPoseStatus('unavailable');
+          setPoseError(
+            import.meta.env.DEV
+              ? `Pose tracking stopped due to runtime error: ${err?.message || 'WASM error'}`
+              : 'Live pose tracking encountered an error and paused. Please stop and restart the camera.'
+          );
+          return;
+        }
+        poseResult = undefined;
+      }
+
+      if (poseResult !== undefined) {
+        const nextFps = pacerRef.current.markProcessed(now);
+        setFps((prev) => (prev === nextFps ? prev : nextFps));
+
+        if (canvas) {
+          const width = video.videoWidth || 640;
+          const height = video.videoHeight || 480;
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+        }
+
+        if (poseResult && poseResult.landmarks?.length > 0) {
+          const count = poseResult.landmarks.length;
+          setLandmarkCount((prev) => (prev === count ? prev : count));
+          const overlay = isTrackingRef.current
+            ? onPoseFrameRef.current?.(poseResult)
+            : null;
+
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            drawSkeletonOverlay(ctx, canvas, overlay?.landmarks ?? poseResult.landmarks, {
+              angle: overlay?.angle ?? null,
+              exercise: overlay?.exercise ?? engineExerciseRef.current,
+              mirrored: true,
+              minVisibility: 0.45,
+              severity: overlay?.severity ?? 'normal',
+            });
+          }
+        } else {
+          setLandmarkCount((prev) => (prev === 0 ? prev : 0));
+          clearOverlay();
+          if (isTrackingRef.current) {
+            onPoseFrameRef.current?.(null);
+          }
+        }
+      }
+    }
+
+    rafRef.current = window.requestAnimationFrame(loop);
+  }, [clearOverlay]);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
+    setPoseError(null);
     setCameraLoading(true);
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setCameraLoading(false);
-      setCameraError(
-        'Camera API is not supported in this browser. Use a modern browser over HTTPS or localhost.'
-      );
-      return;
-    }
+    // Unlock Web Speech & Web Audio directly inside the user click gesture
+    onBeforeStart?.();
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: 'user',
-        },
-        audio: false,
-      });
-
+      const stream = await startWebcam(videoRef.current);
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-
       setCameraActive(true);
-      onCameraStateChange?.(true);
       setCameraLoading(false);
+      onCameraStateChange?.(true);
 
-      // Initialize MediaPipe PoseLandmarker after camera begins
-      await ensureLandmarker();
-      runDetectionLoop();
+      setPoseStatus('loading');
+      try {
+        // Use CPU (XNNPACK) directly to avoid WebGL context crashes that corrupt MediaPipe WASM memory
+        await initializePoseDetector({ delegate: 'CPU' });
+        consecutiveErrorsRef.current = 0;
+        setPoseStatus('ready');
+        pacerRef.current.reset();
+        runningRef.current = true;
+        rafRef.current = window.requestAnimationFrame(runLoop);
+      } catch (err) {
+        setPoseStatus('unavailable');
+        setPoseError(
+          import.meta.env.DEV
+            ? `MediaPipe Pose failed to initialize: ${err?.message || 'Check network access for WASM/model assets.'}`
+            : 'Live pose tracking could not start right now. Camera preview remains active.'
+        );
+      }
     } catch (err) {
       setCameraLoading(false);
       setCameraActive(false);
       onCameraStateChange?.(false);
-
-      if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        setCameraError(
-          'Camera permission was denied. Allow webcam access in your browser address bar settings and try again.'
-        );
-      } else if (err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError') {
-        setCameraError('No webcam device was found on this computer.');
-      } else if (err?.name === 'NotReadableError') {
-        setCameraError(
-          'Your webcam appears to be in use by another application. Close other video apps and try again.'
-        );
-      } else {
-        setCameraError(err?.message || 'Unable to start the webcam.');
-      }
+      setCameraError(getCameraErrorMessage(err));
     }
-  }, [ensureLandmarker, onCameraStateChange, runDetectionLoop]);
+  }, [onBeforeStart, onCameraStateChange, runLoop]);
 
   useEffect(() => {
     return () => {
-      stopCamera();
-      if (landmarkerRef.current) {
-        landmarkerRef.current.close?.();
-        landmarkerRef.current = null;
+      runningRef.current = false;
+      if (rafRef.current) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
+      stopWebcam(streamRef.current, videoRef.current);
+      streamRef.current = null;
+      closePoseDetector();
     };
-  }, [stopCamera]);
+  }, []);
 
   return (
     <div
@@ -386,9 +280,9 @@ export default function WebcamPanel({
               <ScanLine className="h-3 w-3" />
             )}
             {poseStatus === 'ready'
-              ? `Pose Ready (${landmarkCount}/33 pts)`
+              ? `Pose Ready (${landmarkCount}/33 pts${fps > 0 ? ` · ${fps} fps` : ''})`
               : poseStatus === 'loading'
-              ? 'Loading MediaPipe…'
+              ? 'Loading Pose Model…'
               : poseStatus === 'unavailable'
               ? 'Pose Unavailable'
               : 'Pose Idle'}
@@ -435,7 +329,7 @@ export default function WebcamPanel({
         />
         <canvas
           ref={canvasRef}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover mirror-video"
         />
 
         {/* Placeholder when camera is inactive */}
@@ -449,9 +343,16 @@ export default function WebcamPanel({
             </h3>
             <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-kinetic-muted">
               Click <strong className="text-kinetic-text">Start Camera</strong> to enable
-              on-device MediaPipe 33-landmark pose tracking and live joint-angle overlays.
+              on-device 33-landmark pose tracking and live joint-angle overlays.
               Video stays locally in your browser.
             </p>
+          </div>
+        )}
+
+        {/* Body positioning hint when pose model is ready but no body is detected */}
+        {cameraActive && poseStatus === 'ready' && landmarkCount === 0 && (
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/40 bg-[#091A1F]/85 px-4 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-sm">
+            Step back so your full body is visible in the frame
           </div>
         )}
 

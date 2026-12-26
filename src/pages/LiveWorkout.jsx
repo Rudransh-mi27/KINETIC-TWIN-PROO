@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,21 +12,58 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import WebcamPanel from '../components/WebcamPanel';
+import { createBiomechanicsEngine } from '../engine/biomechanicsEngine';
 import { EXERCISES, getExerciseById } from '../utils/exercises';
-import {
-  buildSessionPayload,
-  computeSessionRiskScore,
-  createInitialTrackerState,
-  processPoseFrame,
-} from '../utils/repTracker';
-import { getPostureCue } from '../utils/voicePrompts';
 import { formatDuration, getStatusDotClass } from '../utils/formatters';
 import { saveSession } from '../services/api';
 import { useFeedback } from '../hooks/useFeedback';
 import { useSettings } from '../context/SettingsContext';
+import { getPostureCue } from '../utils/voicePrompts';
+
+/**
+ * Maps frontend/backend exercise IDs to Member 3's biomechanics engine names.
+ * Frontend/Backend: "squat" | "pushup" | "deadlift" | "bicepCurl"
+ * Engine:           "squat" | "pushup" | "deadlift" | "bicep_curl"
+ */
+function toEngineExercise(exerciseId) {
+  return exerciseId === 'bicepCurl' ? 'bicep_curl' : exerciseId;
+}
+
+function toBackendExercise(engineExercise) {
+  return engineExercise === 'bicep_curl' ? 'bicepCurl' : engineExercise;
+}
+
+function getPrimaryAngleMeta(angles, exerciseId) {
+  if (!angles) return { label: 'Primary Angle', value: null };
+  if (exerciseId === 'pushup' || exerciseId === 'bicepCurl') {
+    return { label: 'Elbow Angle', value: angles.elbow };
+  }
+  if (exerciseId === 'deadlift') {
+    return { label: 'Hip Angle', value: angles.hip };
+  }
+  return { label: 'Knee Angle', value: angles.knee };
+}
+
+function mapOverlaySeverity(frame) {
+  if (!frame) return 'normal';
+  if (
+    frame.meta?.severity === 'high' ||
+    frame.alerts?.some((a) => a.severity === 'danger')
+  ) {
+    return 'danger';
+  }
+  if (
+    frame.meta?.severity === 'caution' ||
+    frame.alerts?.some((a) => a.severity === 'warning')
+  ) {
+    return 'warning';
+  }
+  return 'normal';
+}
 
 export default function LiveWorkout() {
   const { isLight } = useOutletContext();
+  const navigate = useNavigate();
   const { settings, updateSetting } = useSettings();
   const {
     triggerAlert,
@@ -35,25 +72,35 @@ export default function LiveWorkout() {
     announceFatigue,
     announceSessionSaved,
     resetFeedbackState,
+    unlockAudio,
   } = useFeedback();
 
   const [selectedExerciseId, setSelectedExerciseId] = useState('squat');
   const [cameraActive, setCameraActive] = useState(false);
   const [poseStatus, setPoseStatus] = useState('idle');
 
-  const [liveMetrics, setLiveMetrics] = useState(null);
-  const [trackerSnapshot, setTrackerSnapshot] = useState(createInitialTrackerState);
+  const [liveFrame, setLiveFrame] = useState(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [feedbackLog, setFeedbackLog] = useState([]);
   const [currentCue, setCurrentCue] = useState(null);
 
   const [saving, setSaving] = useState(false);
-  const [saveResult, setSaveResult] = useState(null); // { type: 'success' | 'error', message, sessionId? }
+  const [saveResult, setSaveResult] = useState(null);
 
-  const trackerRef = useRef(createInitialTrackerState());
+  const engineRef = useRef(null);
+  if (!engineRef.current) {
+    engineRef.current = createBiomechanicsEngine({
+      exercise: toEngineExercise(selectedExerciseId),
+    });
+  }
+
+  const prevRepsRef = useRef(0);
+  const prevFatigueRef = useRef(false);
   const submittedRef = useRef(false);
   const sessionStartRef = useRef(null);
+
   const selectedExercise = getExerciseById(selectedExerciseId);
+  const engineExercise = toEngineExercise(selectedExerciseId);
 
   // Elapsed workout timer while camera is active and exercise is supported
   useEffect(() => {
@@ -75,73 +122,107 @@ export default function LiveWorkout() {
     ]);
   }, []);
 
-  const handleMetrics = useCallback(
-    (metrics, timestampMs) => {
-      setLiveMetrics(metrics);
-      if (!metrics || !selectedExercise.backendSupported) return;
+  const handleBeforeCameraStart = useCallback(() => {
+    // Unlock audio/speech synthesis directly on the user click event
+    unlockAudio();
+  }, [unlockAudio]);
 
-      const prevFatigue = trackerRef.current.fatigueDetected;
-      const { state, completedRep, liveFeedback } = processPoseFrame(
-        trackerRef.current,
-        metrics,
-        selectedExerciseId,
-        timestampMs
-      );
-      trackerRef.current = state;
-      setTrackerSnapshot(state);
+  const handlePoseFrame = useCallback(
+    (poseResult) => {
+      const engine = engineRef.current;
+      if (!engine || !selectedExercise.backendSupported) return null;
 
-      if (liveFeedback) {
-        setCurrentCue(liveFeedback);
+      const frame = engine.processFrame(poseResult);
+      setLiveFrame(frame);
+
+      // 1. Rep completion voice & log
+      if (frame.reps > prevRepsRef.current) {
+        prevRepsRef.current = frame.reps;
+        announceRep(frame.reps);
+
+        const completed = frame.meta?.completedRep;
+        const repVel =
+          completed?.repVelocity ?? completed?.peakVelocity ?? frame.velocity?.current ?? null;
+        const repMsg =
+          completed?.feedback?.length > 0 && completed?.riskFlags?.length > 0
+            ? `Rep ${frame.reps}: ${completed.feedback[0]}`
+            : `Rep ${frame.reps} completed${repVel > 0 ? ` · ${repVel.toFixed(2)} m/s` : ''}`;
+
+        const severity =
+          completed?.severity === 'high'
+            ? 'danger'
+            : completed?.severity === 'caution'
+            ? 'warning'
+            : 'safe';
+
+        appendLog({ severity, message: repMsg });
+      }
+
+      // 2. Fatigue warning (spoken once per set)
+      if (!prevFatigueRef.current && frame.meta?.fatigueDetected) {
+        prevFatigueRef.current = true;
+        announceFatigue();
+        appendLog({
+          severity: 'warning',
+          message:
+            frame.meta.message ||
+            `Velocity drop detected (${Math.round(frame.velocity?.dropPercent ?? 0)}%).`,
+        });
+      }
+
+      // 3. Structured live posture/danger alerts with cooldown
+      const postureAlerts = (frame.alerts || []).filter((a) => a.type !== 'fatigue_drop');
+      if (postureAlerts.length > 0) {
+        const topAlert =
+          postureAlerts.find((a) => a.severity === 'danger') || postureAlerts[0];
+        setCurrentCue(topAlert);
+
         const spokenCue = getPostureCue(
-          liveFeedback.type,
+          topAlert.type,
           selectedExerciseId,
           settings.voiceLanguage
         );
-        const fired = triggerAlert(spokenCue, liveFeedback.severity);
+        const fired = triggerAlert(spokenCue, topAlert.severity);
         if (fired) {
           appendLog({
-            severity: liveFeedback.severity,
-            message: liveFeedback.message,
+            severity: topAlert.severity,
+            message: topAlert.message,
           });
         }
+      } else if (frame.meta?.trackingOk && frame.meta?.feedback?.length > 0 && !frame.meta.feedback[0].toLowerCase().includes('good')) {
+        setCurrentCue({
+          severity: frame.meta.severity === 'high' ? 'danger' : 'warning',
+          message: frame.meta.feedback[0],
+        });
       } else {
         setCurrentCue(null);
       }
 
-      if (!prevFatigue && state.fatigueDetected) {
-        announceFatigue();
-        appendLog({
-          severity: 'warning',
-          message: `Fatigue drop detected at rep ${state.fatigueAtRep ?? state.repNumber}.`,
-        });
-      }
-
-      if (completedRep) {
-        announceRep(completedRep.repNumber);
-        appendLog({
-          severity: completedRep.status,
-          message: completedRep.alert
-            ? completedRep.alert
-            : `Rep ${completedRep.repNumber} completed · ${completedRep.velocity} m/s est.`,
-        });
-      }
+      const primary = getPrimaryAngleMeta(frame.angles, selectedExerciseId);
+      return {
+        landmarks: frame.landmarks?.raw ?? null,
+        angle: primary.value,
+        exercise: engineExercise,
+        severity: mapOverlaySeverity(frame),
+      };
     },
     [
       selectedExerciseId,
       selectedExercise.backendSupported,
+      engineExercise,
       settings.voiceLanguage,
-      triggerAlert,
-      announceFatigue,
       announceRep,
+      announceFatigue,
+      triggerAlert,
       appendLog,
     ]
   );
 
   const handleResetSession = () => {
-    const fresh = createInitialTrackerState();
-    trackerRef.current = fresh;
-    setTrackerSnapshot(fresh);
-    setLiveMetrics(null);
+    engineRef.current?.reset();
+    prevRepsRef.current = 0;
+    prevFatigueRef.current = false;
+    setLiveFrame(null);
     setElapsedSec(0);
     setFeedbackLog([]);
     setCurrentCue(null);
@@ -153,12 +234,23 @@ export default function LiveWorkout() {
 
   const handleSelectExercise = (id) => {
     setSelectedExerciseId(id);
-    handleResetSession();
+    engineRef.current?.setExercise(toEngineExercise(id));
+    prevRepsRef.current = 0;
+    prevFatigueRef.current = false;
+    setLiveFrame(null);
+    setElapsedSec(0);
+    setFeedbackLog([]);
+    setCurrentCue(null);
+    setSaveResult(null);
+    submittedRef.current = false;
+    sessionStartRef.current = cameraActive ? Date.now() : null;
+    resetFeedbackState();
   };
 
   const handleSaveSession = async () => {
     if (submittedRef.current || saving) return;
     setSaveResult(null);
+
     if (!selectedExercise.backendSupported) {
       setSaveResult({
         type: 'error',
@@ -168,7 +260,9 @@ export default function LiveWorkout() {
       });
       return;
     }
-    if (trackerSnapshot.reps.length === 0) {
+
+    const summary = engineRef.current?.getSessionSummary();
+    if (!summary || !Array.isArray(summary.reps) || summary.reps.length === 0) {
       setSaveResult({
         type: 'error',
         message: 'Complete at least one tracked repetition before saving the session.',
@@ -176,39 +270,55 @@ export default function LiveWorkout() {
       return;
     }
 
-    const payload = buildSessionPayload(
-      trackerRef.current,
-      selectedExercise.backendValue,
-      Math.max(1, elapsedSec)
-    );
-    if (submittedRef.current || saving) return;
+    const payload = {
+      ...summary,
+      exercise: toBackendExercise(summary.exercise || engineExercise),
+      durationSec: Math.max(1, summary.durationSec || elapsedSec),
+    };
+
+    submittedRef.current = true;
     setSaving(true);
 
     try {
       const response = await saveSession(payload);
       const savedId = response?.data?.id || response?.id || null;
-      const riskScore = computeSessionRiskScore(payload.reps, payload.fatigueDetected);
       setSaveResult({
         type: 'success',
         message: 'Workout session confirmed and saved.',
         sessionId: savedId,
       });
-      announceSessionSaved({ totalReps: payload.totalReps, riskScore });
+      announceSessionSaved({
+        totalReps: payload.totalReps,
+        riskScore: payload.riskScore,
+      });
+
+      if (savedId) {
+        window.setTimeout(() => {
+          navigate(`/app/reports/${encodeURIComponent(savedId)}`);
+        }, 700);
+      }
     } catch (err) {
       submittedRef.current = false;
-
       setSaveResult({
         type: 'error',
-        message: err?.message || 'Failed to save session to backend. Your local rep log is still preserved below.',
+        message:
+          err?.message ||
+          'Failed to save session right now. Your local rep log is still preserved below.',
       });
     } finally {
       setSaving(false);
     }
   };
 
-  const latestVelocity =
-    trackerSnapshot.reps.length > 0
-      ? trackerSnapshot.reps[trackerSnapshot.reps.length - 1].velocity
+  const primaryAngle = getPrimaryAngleMeta(liveFrame?.angles, selectedExerciseId);
+  const currentReps = liveFrame?.reps ?? 0;
+  const currentPhase = liveFrame?.phase ?? 'standby';
+  const velocityDrop = liveFrame?.velocity?.dropPercent ?? 0;
+  const displayVelocity =
+    liveFrame?.velocity?.concentric > 0
+      ? liveFrame.velocity.concentric
+      : liveFrame?.velocity?.current > 0
+      ? liveFrame.velocity.current
       : null;
 
   const cardSurface = isLight
@@ -314,7 +424,7 @@ export default function LiveWorkout() {
                       : 'text-amber-400'
                   }`}
                 >
-                  {ex.backendSupported ? ex.category : 'Pending Backend Enum'}
+                  {ex.backendSupported ? ex.category : 'Coming Soon'}
                 </span>
               </button>
             );
@@ -347,10 +457,11 @@ export default function LiveWorkout() {
         {/* Camera + Canvas Panel */}
         <div className="xl:col-span-8 space-y-4">
           <WebcamPanel
-            exerciseId={selectedExerciseId}
+            engineExercise={engineExercise}
             isTrackingEnabled={selectedExercise.backendSupported}
+            onBeforeStart={handleBeforeCameraStart}
             onCameraStateChange={setCameraActive}
-            onMetrics={handleMetrics}
+            onPoseFrame={handlePoseFrame}
             onPoseStatusChange={setPoseStatus}
             light={isLight}
           />
@@ -365,9 +476,9 @@ export default function LiveWorkout() {
           >
             <Info className="h-4 w-4 shrink-0 mt-0.5 text-kinetic-accent" />
             <span>
-              Angle calculations, velocity estimates (normalized from torso length), and posture
-              alerts are application estimates derived from 2D webcam landmarks. They are{' '}
-              <strong>not</strong> medically validated posture or injury assessments.
+              Angle calculations, velocity estimates, and posture alerts are application
+              estimates derived from 2D webcam landmarks. They are <strong>not</strong> medically
+              validated posture or injury assessments.
             </span>
           </div>
         </div>
@@ -382,22 +493,22 @@ export default function LiveWorkout() {
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                  trackerSnapshot.phase === 'eccentric'
+                  currentPhase === 'down' || currentPhase === 'bottom'
                     ? 'border-sky-400/35 bg-sky-500/15 text-sky-300'
-                    : trackerSnapshot.phase === 'concentric'
+                    : currentPhase === 'up'
                     ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
                     : 'border-white/15 bg-white/5 text-kinetic-muted'
                 }`}
               >
                 {cameraActive && selectedExercise.backendSupported
-                  ? trackerSnapshot.phase
+                  ? currentPhase
                   : 'standby'}
               </span>
             </div>
 
             <div className="mt-3 flex items-baseline justify-between">
               <p className="font-mono text-5xl font-bold tracking-tight">
-                {trackerSnapshot.repNumber}
+                {currentReps}
               </p>
               <div className="text-right">
                 <p className="text-[11px] text-kinetic-muted">Workout Timer</p>
@@ -413,12 +524,10 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">
-                  {liveMetrics?.primaryLabel || 'Primary Angle'}
-                </p>
+                <p className="text-kinetic-muted">{primaryAngle.label}</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
-                  {liveMetrics?.primaryAngle !== null && liveMetrics?.primaryAngle !== undefined
-                    ? `${Math.round(liveMetrics.primaryAngle)}°`
+                  {primaryAngle.value !== null && primaryAngle.value !== undefined
+                    ? `${Math.round(primaryAngle.value)}°`
                     : '—'}
                 </p>
               </div>
@@ -428,10 +537,11 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Back Tilt Est.</p>
+                <p className="text-kinetic-muted">Back Tilt</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
-                  {liveMetrics?.backTilt !== null && liveMetrics?.backTilt !== undefined
-                    ? `${Math.round(liveMetrics.backTilt)}°`
+                  {liveFrame?.angles?.backTilt !== null &&
+                  liveFrame?.angles?.backTilt !== undefined
+                    ? `${Math.round(liveFrame.angles.backTilt)}°`
                     : '—'}
                 </p>
               </div>
@@ -441,9 +551,9 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Last Rep Velocity</p>
+                <p className="text-kinetic-muted">Velocity</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
-                  {latestVelocity !== null ? `${latestVelocity} m/s` : '—'}
+                  {displayVelocity !== null ? `${displayVelocity.toFixed(2)}` : '—'}
                 </p>
               </div>
 
@@ -452,18 +562,40 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Status</p>
-                <p className="mt-1 text-sm font-semibold capitalize">
-                  {poseStatus === 'ready' && cameraActive
-                    ? trackerSnapshot.fatigueDetected
-                      ? 'Fatigue Noted'
-                      : 'Tracking'
-                    : poseStatus === 'unavailable'
-                    ? 'Fallback'
-                    : 'Idle'}
+                <p className="text-kinetic-muted">Velocity Drop</p>
+                <p
+                  className={`mt-1 font-mono text-lg font-semibold ${
+                    liveFrame?.meta?.fatigueDetected
+                      ? 'text-rose-400'
+                      : velocityDrop >= 25
+                      ? 'text-amber-400'
+                      : ''
+                  }`}
+                >
+                  {liveFrame?.velocity?.baselineReady
+                    ? `${Math.round(velocityDrop)}%`
+                    : poseStatus === 'ready' && cameraActive
+                    ? 'Calibrating'
+                    : '—'}
                 </p>
               </div>
             </div>
+
+            {liveFrame?.meta?.message && cameraActive && (
+              <p
+                className={`mt-3 rounded-xl px-3 py-2 text-[11px] font-medium ${
+                  liveFrame.meta.severity === 'high'
+                    ? 'bg-rose-500/15 text-rose-200 border border-rose-400/30'
+                    : liveFrame.meta.severity === 'caution'
+                    ? 'bg-amber-500/15 text-amber-200 border border-amber-400/30'
+                    : isLight
+                    ? 'bg-kinetic-surface text-kinetic-inkMuted'
+                    : 'bg-white/[0.04] text-kinetic-muted'
+                }`}
+              >
+                {liveFrame.meta.message}
+              </p>
+            )}
 
             {/* Save Session Button */}
             <button
@@ -473,7 +605,7 @@ export default function LiveWorkout() {
                 saving ||
                 submittedRef.current ||
                 !selectedExercise.backendSupported ||
-                trackerSnapshot.reps.length === 0
+                currentReps === 0
               }
               className="btn-primary mt-5 w-full py-3"
             >
@@ -482,7 +614,11 @@ export default function LiveWorkout() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              {saving ? 'Saving to Backend…' : `Save Session (${trackerSnapshot.reps.length} reps)`}
+              {saving
+                ? import.meta.env.DEV
+                  ? 'Saving to Backend…'
+                  : 'Saving Session…'
+                : `Stop & Save Session (${currentReps} reps)`}
             </button>
 
             {saveResult && (
@@ -583,50 +719,6 @@ export default function LiveWorkout() {
           </div>
         </div>
       </div>
-
-      {/* Recorded Rep Table for current session */}
-      {trackerSnapshot.reps.length > 0 && (
-        <section className={`rounded-2xl border p-5 sm:p-6 ${cardSurface}`}>
-          <h3 className="text-base font-bold">Recorded Repetitions (Current Session)</h3>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr
-                  className={`border-b ${
-                    isLight ? 'border-kinetic-borderLight text-kinetic-inkMuted' : 'border-kinetic-border text-kinetic-muted'
-                  }`}
-                >
-                  <th className="py-2.5 pr-4 font-semibold">Rep</th>
-                  <th className="py-2.5 px-4 font-semibold">Min Knee θ</th>
-                  <th className="py-2.5 px-4 font-semibold">Max Back Tilt</th>
-                  <th className="py-2.5 px-4 font-semibold">Eccentric</th>
-                  <th className="py-2.5 px-4 font-semibold">Concentric</th>
-                  <th className="py-2.5 px-4 font-semibold">Velocity (est.)</th>
-                  <th className="py-2.5 pl-4 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="font-mono divide-y divide-white/5">
-                {trackerSnapshot.reps.map((rep) => (
-                  <tr key={rep.repNumber}>
-                    <td className="py-2.5 pr-4 font-semibold">#{rep.repNumber}</td>
-                    <td className="py-2.5 px-4">{rep.minKneeAngle}°</td>
-                    <td className="py-2.5 px-4">{rep.maxBackTilt}°</td>
-                    <td className="py-2.5 px-4">{rep.eccentricSec}s</td>
-                    <td className="py-2.5 px-4">{rep.concentricSec}s</td>
-                    <td className="py-2.5 px-4">{rep.velocity} m/s</td>
-                    <td className="py-2.5 pl-4 font-sans capitalize">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className={`h-2 w-2 rounded-full ${getStatusDotClass(rep.status)}`} />
-                        {rep.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
