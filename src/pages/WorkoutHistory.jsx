@@ -7,6 +7,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import StatePanel from '../components/StatePanel';
+import WorkoutCard from '../components/WorkoutCard';
 import { useSessions } from '../hooks/useSessions';
 import {
   capitalize,
@@ -133,14 +134,23 @@ export default function WorkoutHistory() {
           light={isLight}
         />
       ) : (
-        <div
-          className={`overflow-hidden rounded-2xl border ${
-            isLight
-              ? 'bg-white border-kinetic-borderLight shadow-cardLight'
-              : 'bg-kinetic-card/80 border-kinetic-border shadow-soft'
-          }`}
-        >
-          <div className="overflow-x-auto">
+        <>
+          {/* Mobile Card Layout */}
+          <div className="grid gap-3 md:hidden">
+            {filteredSessions.map((session) => (
+              <WorkoutCard key={session.id} session={session} light={isLight} />
+            ))}
+          </div>
+
+          {/* Desktop / Tablet Data Table */}
+          <div
+            className={`hidden md:block overflow-hidden rounded-2xl border ${
+              isLight
+                ? 'bg-white border-kinetic-borderLight shadow-cardLight'
+                : 'bg-kinetic-card/80 border-kinetic-border shadow-soft'
+            }`}
+          >
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr
@@ -233,7 +243,8 @@ export default function WorkoutHistory() {
               </tbody>
             </table>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>

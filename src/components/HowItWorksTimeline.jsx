@@ -48,7 +48,7 @@ export default function HowItWorksTimeline({ steps }) {
     <section
       id="how-it-works"
       ref={sectionRef}
-      className="relative bg-[#0B0D0C] py-24 sm:py-32 text-luxe-stone border-t border-luxe-border overflow-hidden"
+      className="relative bg-[#0B0D0C] py-16 sm:py-28 lg:py-32 text-luxe-stone border-t border-luxe-border overflow-hidden"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
@@ -65,31 +65,31 @@ export default function HowItWorksTimeline({ steps }) {
         </div>
 
         {/* Vertical Timeline Track */}
-        <div ref={trackRef} className="relative mt-20 pb-8">
+        <div ref={trackRef} className="relative mt-12 sm:mt-20 pb-6 sm:pb-8">
           {/* Static dim track spine */}
           <div
-            className="absolute top-0 bottom-0 left-5 md:left-1/2 md:-translate-x-1/2 w-[2px] bg-white/10"
+            className="absolute top-0 bottom-0 left-4 sm:left-5 md:left-1/2 md:-translate-x-1/2 w-[2px] bg-white/10"
             aria-hidden="true"
           />
 
           {/* Scroll-driven glowing Volt Lime progress beam */}
           <div
-            className="absolute top-0 left-5 md:left-1/2 md:-translate-x-1/2 w-[2.5px] bg-gradient-to-b from-luxe-lime/40 via-luxe-lime to-luxe-lime shadow-[0_0_16px_rgba(216,247,64,0.65)] transition-[height] duration-75 ease-out"
+            className="absolute top-0 left-4 sm:left-5 md:left-1/2 md:-translate-x-1/2 w-[2.5px] bg-gradient-to-b from-luxe-lime/40 via-luxe-lime to-luxe-lime shadow-[0_0_16px_rgba(216,247,64,0.65)] transition-[height] duration-75 ease-out"
             style={{ height: `${pct}%` }}
             aria-hidden="true"
           />
 
           {/* Glowing Orb riding the leading edge of the beam */}
           <div
-            className="pointer-events-none absolute left-5 md:left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 transition-[top] duration-75 ease-out"
+            className="pointer-events-none absolute left-4 sm:left-5 md:left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 transition-[top] duration-75 ease-out"
             style={{ top: `${pct}%` }}
             aria-hidden="true"
           >
-            <span className="block h-4 w-4 rounded-full bg-luxe-lime shadow-[0_0_0_6px_rgba(216,247,64,0.22),0_0_24px_rgba(216,247,64,0.9)]" />
+            <span className="block h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-luxe-lime shadow-[0_0_0_5px_rgba(216,247,64,0.22),0_0_24px_rgba(216,247,64,0.9)]" />
           </div>
 
           {/* Alternating Left / Right Steps */}
-          <div className="space-y-20 md:space-y-28">
+          <div className="space-y-12 sm:space-y-16 md:space-y-28">
             {steps.map((item, idx) => {
               const isLeft = idx % 2 === 0;
               const threshold = (idx + 0.35) / steps.length;
@@ -106,7 +106,7 @@ export default function HowItWorksTimeline({ steps }) {
                 >
                   {/* Step Milestone Dot on Center Rail */}
                   <span
-                    className={`absolute left-5 md:left-1/2 top-2 -translate-x-1/2 z-10 h-3 w-3 rounded-full border-2 transition-all duration-500 ${
+                    className={`absolute left-4 sm:left-5 md:left-1/2 top-2 -translate-x-1/2 z-10 h-3 w-3 rounded-full border-2 transition-all duration-500 ${
                       isActive
                         ? 'border-luxe-lime bg-luxe-lime scale-125 shadow-[0_0_12px_rgba(216,247,64,0.75)]'
                         : 'border-white/25 bg-[#0B0D0C]'
@@ -116,7 +116,7 @@ export default function HowItWorksTimeline({ steps }) {
 
                   {/* Content Column (alternates side on md+, always right of rail on mobile) */}
                   <div
-                    className={`pl-14 md:pl-0 ${
+                    className={`pl-11 sm:pl-14 md:pl-0 ${
                       isLeft
                         ? 'md:col-start-1 md:text-right md:pr-4'
                         : 'md:col-start-2 md:text-left md:pl-4'
@@ -129,7 +129,7 @@ export default function HowItWorksTimeline({ steps }) {
                     >
                       {!isLeft && (
                         <span
-                          className={`font-mono text-5xl sm:text-7xl font-bold leading-none tracking-tight transition-colors duration-500 ${
+                          className={`hidden sm:inline font-mono text-5xl sm:text-7xl font-bold leading-none tracking-tight transition-colors duration-500 ${
                             isActive ? 'text-luxe-lime/85' : 'text-white/15'
                           }`}
                         >
@@ -144,7 +144,7 @@ export default function HowItWorksTimeline({ steps }) {
                         >
                           Step {item.step}
                         </span>
-                        <h3 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-luxe-stone">
+                        <h3 className="mt-1 text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-luxe-stone">
                           {item.title}
                         </h3>
                       </div>
@@ -160,7 +160,7 @@ export default function HowItWorksTimeline({ steps }) {
                     </div>
 
                     <p
-                      className={`mt-4 text-sm sm:text-base leading-relaxed text-luxe-muted max-w-md ${
+                      className={`mt-3 sm:mt-4 text-sm sm:text-base leading-relaxed text-luxe-muted max-w-md ${
                         isLeft ? 'md:ml-auto' : ''
                       }`}
                     >

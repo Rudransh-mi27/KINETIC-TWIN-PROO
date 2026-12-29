@@ -318,7 +318,7 @@ export default function WebcamPanel({
       </div>
 
       {/* Video + Canvas Viewport */}
-      <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full bg-[#090B0A] flex items-center justify-center overflow-hidden">
+      <div className="relative aspect-[3/4] sm:aspect-[4/3] lg:aspect-[16/10] w-full bg-[#090B0A] flex items-center justify-center overflow-hidden">
         <video
           ref={videoRef}
           playsInline

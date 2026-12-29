@@ -48,14 +48,14 @@ export default function AppLayout() {
 
   return (
     <div
-      className={`flex min-h-screen flex-col transition-colors duration-200 ${
-        isFullScreenChat ? 'h-screen overflow-hidden' : ''
+      className={`flex min-h-screen flex-col overflow-x-clip transition-colors duration-200 ${
+        isFullScreenChat ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : ''
       } ${isLight ? 'bg-luxe-stone text-luxe-ink' : 'bg-luxe-dark text-luxe-stone'}`}
     >
       {/* Modern Floating Top Pill Navigation (replaces legacy left sidebar) */}
       {!isFullScreenChat && <ScrollProgressBar />}
       <header
-        className={`sticky top-0 z-40 shrink-0 px-4 py-3 sm:px-6 lg:px-8 border-b backdrop-blur-xl ${
+        className={`sticky top-0 z-40 shrink-0 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8 border-b backdrop-blur-xl ${
           isLight
             ? 'bg-luxe-stone/90 border-luxe-borderLight'
             : 'bg-luxe-dark/90 border-white/10'
@@ -108,7 +108,7 @@ export default function AppLayout() {
           {/* Compact Medium-Screen Scrollable Pills */}
           <nav
             aria-label="Workspace quick navigation"
-            className={`hidden md:flex xl:hidden items-center gap-1 overflow-x-auto rounded-full border p-1 max-w-[54vw] ${
+            className={`hidden md:flex xl:hidden items-center gap-1 overflow-x-auto no-scrollbar rounded-full border p-1 max-w-[52vw] ${
               isLight
                 ? 'bg-white border-luxe-ink/10'
                 : 'bg-luxe-surface border-white/10'

@@ -104,13 +104,13 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
 
   return (
-    <div className="min-h-screen bg-luxe-dark text-luxe-stone">
+    <div className="min-h-screen w-full overflow-x-clip bg-luxe-dark text-luxe-stone">
       <ScrollProgressBar />
       <Navbar />
       <Hero />
 
       {/* 1. Why KinetiQ Pro — ASYMMETRIC BENTO LAYOUT (60% Warm Stone #F3F4EF) */}
-      <section id="product" className="bg-luxe-stone py-20 sm:py-28 text-luxe-ink">
+      <section id="product" className="bg-luxe-stone py-16 sm:py-24 lg:py-28 text-luxe-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -245,7 +245,7 @@ export default function LandingPage() {
       </section>
 
       {/* 2. Smart AI Features — DYNAMIC BENTO MOSAIC (Obsidian #0E110F) */}
-      <section id="features" className="bg-luxe-dark py-20 sm:py-28">
+      <section id="features" className="bg-luxe-dark py-16 sm:py-24 lg:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -321,11 +321,11 @@ export default function LandingPage() {
                       phases for structured rep records.
                     </p>
                   </div>
-                  <div className="mt-8 flex items-center gap-1.5 text-[11px] font-mono">
+                  <div className="mt-6 sm:mt-8 flex flex-wrap sm:flex-nowrap items-center gap-1.5 text-[10px] sm:text-[11px] font-mono">
                     {['Ready', 'Down', 'Bottom', 'Up'].map((stage, i) => (
                       <span
                         key={stage}
-                        className={`flex-1 rounded-full py-1.5 text-center font-semibold ${
+                        className={`flex-1 min-w-[60px] rounded-full py-1.5 px-2 text-center font-semibold ${
                           i === 2
                             ? 'bg-luxe-lime text-luxe-ink'
                             : 'border border-white/10 bg-luxe-dark text-luxe-muted'
@@ -451,7 +451,7 @@ export default function LandingPage() {
       <HowItWorksTimeline steps={HOW_IT_WORKS} />
 
       {/* 4. Supported Exercises — LOOKBOOK HAIRLINE STRIPS (Warm Stone #F3F4EF) */}
-      <section className="bg-luxe-stone py-20 sm:py-28 text-luxe-ink">
+      <section className="bg-luxe-stone py-16 sm:py-24 lg:py-28 text-luxe-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -478,7 +478,7 @@ export default function LandingPage() {
               <Reveal key={ex.id} delay={idx * 70}>
                 <Link
                   to="/app/workout"
-                  className="group grid gap-4 py-7 sm:py-8 md:grid-cols-12 md:items-center transition-colors hover:bg-luxe-stoneAlt/60 px-3 -mx-3 rounded-2xl"
+                  className="group grid gap-4 py-6 sm:py-8 md:grid-cols-12 md:items-center transition-colors hover:bg-luxe-stoneAlt/60 px-2 sm:px-3 sm:-mx-3 rounded-2xl"
                 >
                   <div className="md:col-span-1 font-mono text-sm font-bold text-luxe-inkMuted">
                     0{idx + 1}
@@ -510,10 +510,10 @@ export default function LandingPage() {
       </section>
 
       {/* 5. Live Workout Tracking Preview (Obsidian #0E110F) */}
-      <section className="bg-luxe-dark py-20 sm:py-28 text-luxe-stone">
+      <section className="overflow-x-clip bg-luxe-dark py-16 sm:py-24 lg:py-28 text-luxe-stone">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <Reveal className="lg:col-span-5" delay={60}>
+          <div className="grid grid-cols-1 items-center gap-10 lg:gap-12 lg:grid-cols-12">
+            <Reveal className="min-w-0 lg:col-span-5" delay={60}>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-luxe-surface px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-luxe-stone">
                 Interface Preview
               </span>
@@ -533,9 +533,9 @@ export default function LandingPage() {
                   'Eccentric / concentric phase breakdown per rep',
                   'Save completed sessions directly to your history',
                 ].map((line) => (
-                  <li key={line} className="flex items-start gap-2.5">
+                  <li key={line} className="flex items-start gap-2.5 min-w-0">
                     <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-luxe-lime" />
-                    <span>{line}</span>
+                    <span className="min-w-0">{line}</span>
                   </li>
                 ))}
               </ul>
@@ -550,25 +550,25 @@ export default function LandingPage() {
               </Link>
             </Reveal>
 
-            <Reveal className="lg:col-span-7" delay={140}>
-              <div className="rounded-[2rem] border border-luxe-border bg-luxe-surface p-4 sm:p-6 shadow-glass text-luxe-stone">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-luxe-lime animate-pulse" />
-                    <span className="font-semibold">Live Studio · Preview</span>
+            <Reveal className="min-w-0 w-full lg:col-span-7" delay={140}>
+              <div className="w-full min-w-0 overflow-hidden rounded-[2rem] border border-luxe-border bg-luxe-surface p-4 sm:p-6 shadow-glass text-luxe-stone">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-luxe-lime animate-pulse" />
+                    <span className="font-semibold truncate">Live Studio · Preview</span>
                   </div>
                   <span className="font-mono text-[11px] text-luxe-muted">/app/workout</span>
                 </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-12">
-                  <div className="sm:col-span-8 flex aspect-video flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-luxe-dark text-center px-6">
-                    <Camera className="h-8 w-8 text-luxe-lime" />
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
+                  <div className="min-w-0 w-full sm:col-span-8 flex min-h-[180px] sm:aspect-video flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-luxe-dark text-center px-4 py-6 sm:px-6">
+                    <Camera className="h-8 w-8 shrink-0 text-luxe-lime" />
                     <p className="mt-3 text-sm font-semibold">Camera feed starts on demand</p>
-                    <p className="mt-1 text-xs text-luxe-muted">
+                    <p className="mt-1 max-w-xs text-xs leading-relaxed text-luxe-muted">
                       33 landmarks &amp; angle callouts render here locally once permission is
                       granted.
                     </p>
                   </div>
-                  <div className="sm:col-span-4 grid grid-cols-2 sm:grid-cols-1 gap-2.5 text-xs">
+                  <div className="min-w-0 w-full sm:col-span-4 grid grid-cols-2 sm:grid-cols-1 gap-2.5 text-xs">
                     {[
                       { k: 'Exercise', v: 'Squat' },
                       { k: 'Primary Joint', v: 'Knee °' },
@@ -577,12 +577,12 @@ export default function LandingPage() {
                     ].map((row) => (
                       <div
                         key={row.k}
-                        className="rounded-xl border border-white/10 bg-luxe-dark p-3"
+                        className="min-w-0 rounded-xl border border-white/10 bg-luxe-dark p-3"
                       >
-                        <p className="text-[10px] uppercase tracking-wider text-luxe-muted">
+                        <p className="text-[10px] uppercase tracking-wider text-luxe-muted truncate">
                           {row.k}
                         </p>
-                        <p className="mt-1 font-mono text-sm font-semibold text-luxe-lime">
+                        <p className="mt-1 font-mono text-xs sm:text-sm font-semibold text-luxe-lime break-words">
                           {row.v}
                         </p>
                       </div>
@@ -596,7 +596,7 @@ export default function LandingPage() {
       </section>
 
       {/* 6. Performance Analytics Preview (Warm Stone #F3F4EF) */}
-      <section className="bg-luxe-stone py-20 sm:py-28 text-luxe-ink">
+      <section className="bg-luxe-stone py-16 sm:py-24 lg:py-28 text-luxe-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <Reveal className="order-2 lg:order-1 lg:col-span-7" delay={140}>
@@ -637,7 +637,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="mt-5 rounded-2xl border border-white/10 bg-luxe-surface p-5">
-                  <div className="flex items-end justify-between gap-2 h-32 px-2" aria-hidden="true">
+                  <div className="flex items-end justify-between gap-1.5 sm:gap-2 h-24 sm:h-32 px-0 sm:px-2" aria-hidden="true">
                     {[84, 78, 74, 68, 62, 54, 46, 38].map((h, i) => (
                       <div key={i} className="flex-1 flex flex-col items-center gap-2">
                         <div
@@ -688,7 +688,7 @@ export default function LandingPage() {
       </section>
 
       {/* 7. Kinetic AI Coach Preview (Obsidian #0E110F) */}
-      <section className="bg-luxe-dark py-20 sm:py-28 text-luxe-stone">
+      <section className="bg-luxe-dark py-16 sm:py-24 lg:py-28 text-luxe-stone">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-5" delay={60}>
@@ -755,7 +755,7 @@ export default function LandingPage() {
       </section>
 
       {/* 8. Reviews — ASYMMETRIC SPOTLIGHT LAYOUT (Warm Stone #F3F4EF) */}
-      <section id="reviews" className="bg-luxe-stone py-20 sm:py-28 text-luxe-ink">
+      <section id="reviews" className="bg-luxe-stone py-16 sm:py-24 lg:py-28 text-luxe-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
@@ -821,7 +821,7 @@ export default function LandingPage() {
       </section>
 
       {/* 9. FAQ — CLEAN OPEN HAIRLINE ACCORDION (Obsidian #0E110F) */}
-      <section className="bg-luxe-dark py-20 sm:py-28 text-luxe-stone border-t border-luxe-border">
+      <section className="bg-luxe-dark py-16 sm:py-24 lg:py-28 text-luxe-stone border-t border-luxe-border">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <Reveal>

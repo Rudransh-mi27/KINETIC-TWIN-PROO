@@ -130,7 +130,7 @@ export default function ChatMessage({ message, light = false }) {
       </div>
 
       {/* Bubble */}
-      <div className={`max-w-[82%] sm:max-w-[74%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
+      <div className={`max-w-[88%] sm:max-w-[74%] min-w-0 ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
         <div
           className={`rounded-2xl px-4 py-3 text-sm leading-relaxed border space-y-2 ${
             isUser

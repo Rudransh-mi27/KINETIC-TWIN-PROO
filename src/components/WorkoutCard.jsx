@@ -40,30 +40,30 @@ export default function WorkoutCard({ session, light = false }) {
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
+      <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2 text-xs">
         <div
-          className={`rounded-xl px-3 py-2.5 ${
+          className={`rounded-xl px-2.5 sm:px-3 py-2 sm:py-2.5 min-w-0 ${
             light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Reps</span>
+          <span className={`block text-[10px] sm:text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Reps</span>
           <p className="mt-1 font-mono font-semibold text-sm">{session.totalReps ?? '—'}</p>
         </div>
         <div
-          className={`rounded-xl px-3 py-2.5 ${
+          className={`rounded-xl px-2.5 sm:px-3 py-2 sm:py-2.5 min-w-0 ${
             light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Score</span>
+          <span className={`block text-[10px] sm:text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Score</span>
           <p className="mt-1 font-mono font-semibold text-sm">{session.riskScore ?? '—'}</p>
         </div>
         <div
-          className={`rounded-xl px-3 py-2.5 ${
+          className={`rounded-xl px-2.5 sm:px-3 py-2 sm:py-2.5 min-w-0 ${
             light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Fatigue</span>
-          <p className="mt-1 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className={`block text-[10px] sm:text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Fatigue</span>
+          <p className="mt-1 font-semibold inline-flex items-center gap-1 whitespace-nowrap">
             {session.fatigueDetected ? (
               <>
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />

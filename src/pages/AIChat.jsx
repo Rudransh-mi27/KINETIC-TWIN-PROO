@@ -138,7 +138,7 @@ export default function AIChat() {
       </div>
 
       {/* Full-Width Scrollable Open Message Canvas */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 sm:px-8">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 sm:px-8 sm:py-6">
         <div className="mx-auto max-w-4xl space-y-6">
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} light={isLight} />
@@ -190,7 +190,7 @@ export default function AIChat() {
 
       {/* Floating Bottom Composer Dock */}
       <div
-        className={`shrink-0 border-t px-4 pt-3 pb-4 sm:px-8 sm:pb-6 ${
+        className={`shrink-0 border-t px-3 pt-2.5 pb-3 sm:px-8 sm:pt-3 sm:pb-6 ${
           isLight
             ? 'border-luxe-borderLight bg-luxe-stone/95'
             : 'border-white/10 bg-luxe-dark/95'

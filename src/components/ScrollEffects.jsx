@@ -104,7 +104,7 @@ export function Reveal({
   return (
     <Tag
       ref={ref}
-      className={className}
+      className={`min-w-0 max-w-full ${className}`}
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? 'translate3d(0, 0, 0)' : `translate3d(0, ${distance}px, 0)`,

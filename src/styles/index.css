@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  html {
+  html,
+  body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
   }
 
   /* Subtle themed scrollbars */
@@ -57,4 +59,13 @@
 /* Canvas mirroring helper for live webcam feed */
 .mirror-video {
   transform: scaleX(-1);
+}
+
+/* Hide scrollbars cleanly on horizontal chip rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
