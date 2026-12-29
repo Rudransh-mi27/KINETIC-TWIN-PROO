@@ -310,8 +310,8 @@ export default function WorkoutReport() {
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#102D35',
-                      borderColor: 'rgba(165,232,226,0.25)',
+                      backgroundColor: '#171B18',
+                      borderColor: 'rgba(216,247,64,0.35)',
                       borderRadius: '12px',
                       color: '#F5FAFA',
                       fontSize: '12px',
@@ -320,7 +320,7 @@ export default function WorkoutReport() {
                   {typeof report.baselineVelocity === 'number' && (
                     <ReferenceLine
                       y={report.baselineVelocity}
-                      stroke="#A5E8E2"
+                      stroke="#F3F4EF"
                       strokeDasharray="4 4"
                     />
                   )}
@@ -328,9 +328,9 @@ export default function WorkoutReport() {
                     type="monotone"
                     dataKey="velocity"
                     name="Velocity (m/s)"
-                    stroke="#77D8D0"
+                    stroke="#D8F740"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#F5FAFA', stroke: '#102D35', strokeWidth: 2 }}
+                    dot={{ r: 4, fill: '#F3F4EF', stroke: '#0E110F', strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>

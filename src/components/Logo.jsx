@@ -1,44 +1,42 @@
 /**
- * Clean geometric brand mark for KinetiQ Pro.
- * Dual-ring kinetic node silhouette representing movement intelligence & digital twin pose tracking.
+ * Official brand mark for KinetiQ Pro.
  */
-export default function Logo({ variant = 'dark', size = 'md' }) {
+export default function Logo({ variant = 'dark', size = 'md', luxe = false }) {
   const isLight = variant === 'light';
   const dim = size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
   const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-xl' : 'text-lg';
 
+  const textClasses = luxe
+    ? isLight
+      ? 'text-luxe-ink'
+      : 'text-luxe-stone'
+    : isLight
+    ? 'text-kinetic-ink'
+    : 'text-kinetic-text';
+
+  const accentClasses = luxe
+    ? isLight
+      ? 'text-luxe-inkMuted font-semibold'
+      : 'text-luxe-lime font-semibold'
+    : isLight
+    ? 'text-teal-600 font-semibold'
+    : 'text-kinetic-accent font-semibold';
+
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
-      <div
-        className={`${dim} rounded-xl flex items-center justify-center border transition-colors ${
+      <img
+        src="/logo.png"
+        alt="KinetiQ Pro logo"
+        className={`${dim} rounded-xl object-cover shrink-0 ${
           isLight
-            ? 'bg-kinetic-bg border-kinetic-bg/10 text-kinetic-accent shadow-sm'
-            : 'bg-kinetic-accent/15 border-kinetic-accent/35 text-kinetic-accent'
+            ? 'ring-1 ring-black/10 shadow-sm'
+            : 'ring-1 ring-white/15'
         }`}
-      >
-        <svg viewBox="0 0 28 28" className="h-5 w-5" fill="none" aria-hidden="true">
-          <path
-            d="M14 4.5V23.5M14 11L7.5 7.5M14 11L20.5 7.5M14 17.5L8.5 22M14 17.5L19.5 22"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="14" cy="4.5" r="2" fill="currentColor" />
-          <circle cx="14" cy="11" r="2" fill={isLight ? '#A5E8E2' : '#F5FAFA'} />
-          <circle cx="14" cy="17.5" r="1.8" fill="currentColor" />
-          <circle cx="7.5" cy="7.5" r="1.6" fill="currentColor" opacity="0.85" />
-          <circle cx="20.5" cy="7.5" r="1.6" fill="currentColor" opacity="0.85" />
-        </svg>
-      </div>
+      />
       <div className="flex flex-col leading-none">
-        <span
-          className={`${textSize} font-bold tracking-tight ${
-            isLight ? 'text-kinetic-ink' : 'text-kinetic-text'
-          }`}
-        >
+        <span className={`${textSize} font-bold tracking-tight ${textClasses}`}>
           KinetiQ{' '}
-          <span className={isLight ? 'text-teal-600 font-semibold' : 'text-kinetic-accent font-semibold'}>
+          <span className={accentClasses}>
             Pro
           </span>
         </span>

@@ -234,7 +234,7 @@ export default function WebcamPanel({
       className={`overflow-hidden rounded-3xl border ${
         light
           ? 'bg-white border-kinetic-borderLight shadow-cardLight'
-          : 'bg-[#0B2026] border-kinetic-border shadow-glass'
+          : 'bg-luxe-surface border-kinetic-border shadow-glass'
       }`}
     >
       {/* Top toolbar */}
@@ -318,7 +318,7 @@ export default function WebcamPanel({
       </div>
 
       {/* Video + Canvas Viewport */}
-      <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full bg-[#091A1F] flex items-center justify-center overflow-hidden">
+      <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full bg-[#090B0A] flex items-center justify-center overflow-hidden">
         <video
           ref={videoRef}
           playsInline
@@ -351,14 +351,14 @@ export default function WebcamPanel({
 
         {/* Body positioning hint when pose model is ready but no body is detected */}
         {cameraActive && poseStatus === 'ready' && landmarkCount === 0 && (
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/40 bg-[#091A1F]/85 px-4 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-sm">
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/40 bg-[#0E110F]/85 px-4 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-sm">
             Step back so your full body is visible in the frame
           </div>
         )}
 
         {/* Loading overlay */}
         {cameraLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#091A1F]/80 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090B0A]/80 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-kinetic-accent" />
             <p className="mt-3 text-sm font-medium text-kinetic-text">
               Requesting webcam access…
@@ -369,7 +369,7 @@ export default function WebcamPanel({
 
       {/* Inline error / fallback banners */}
       {(cameraError || poseError) && (
-        <div className="space-y-2 border-t border-kinetic-border bg-[#0C242B] p-4">
+        <div className="space-y-2 border-t border-kinetic-border bg-luxe-dark p-4">
           {cameraError && (
             <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 text-xs text-rose-200">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-300" />

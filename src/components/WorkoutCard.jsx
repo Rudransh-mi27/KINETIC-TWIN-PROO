@@ -42,36 +42,36 @@ export default function WorkoutCard({ session, light = false }) {
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
         <div
-          className={`rounded-xl px-3 py-2 ${
-            light ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
+          className={`rounded-xl px-3 py-2.5 ${
+            light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={light ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}>Reps</span>
-          <p className="mt-0.5 font-mono font-semibold text-sm">{session.totalReps ?? '—'}</p>
+          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Reps</span>
+          <p className="mt-1 font-mono font-semibold text-sm">{session.totalReps ?? '—'}</p>
         </div>
         <div
-          className={`rounded-xl px-3 py-2 ${
-            light ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
+          className={`rounded-xl px-3 py-2.5 ${
+            light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={light ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}>Score</span>
-          <p className="mt-0.5 font-mono font-semibold text-sm">{session.riskScore ?? '—'}</p>
+          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Score</span>
+          <p className="mt-1 font-mono font-semibold text-sm">{session.riskScore ?? '—'}</p>
         </div>
         <div
-          className={`rounded-xl px-3 py-2 ${
-            light ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
+          className={`rounded-xl px-3 py-2.5 ${
+            light ? 'bg-luxe-stone' : 'bg-white/[0.04]'
           }`}
         >
-          <span className={light ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}>Fatigue</span>
-          <p className="mt-0.5 font-semibold inline-flex items-center gap-1">
+          <span className={`block text-[11px] ${light ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>Fatigue</span>
+          <p className="mt-1 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
             {session.fatigueDetected ? (
               <>
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                 <span>Yes</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 <span>No</span>
               </>
             )}

@@ -5,21 +5,38 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Unified 60:30:10 palette across both Landing Page and /app Workspace
         kinetic: {
-          bg: '#102D35',
-          secondary: '#173E46',
-          card: '#1B424A',
-          cardHover: '#21505A',
-          accent: '#77D8D0',
-          accentLight: '#A5E8E2',
-          text: '#F5FAFA',
-          muted: '#B6C9CC',
-          surface: '#F4F8F8',
-          surfaceAlt: '#EBF2F2',
-          ink: '#0F2A31',
-          inkMuted: '#4A6369',
-          border: 'rgba(165, 232, 226, 0.16)',
-          borderLight: 'rgba(16, 45, 53, 0.10)',
+          bg: '#0E110F',
+          secondary: '#171B18',
+          card: '#171B18',
+          cardHover: '#212622',
+          accent: '#D8F740',
+          accentLight: '#E5FF63',
+          text: '#F3F4EF',
+          muted: '#A8B0A9',
+          surface: '#F3F4EF',
+          surfaceAlt: '#E6E8DF',
+          ink: '#101411',
+          inkMuted: '#545B55',
+          border: 'rgba(243, 244, 239, 0.12)',
+          borderLight: 'rgba(16, 20, 17, 0.10)',
+        },
+        // Editorial 60:30:10 landing palette (60% Dominant Neutral / 30% Surface / 10% Volt Lime)
+        luxe: {
+          dark: '#0E110F',
+          surface: '#171B18',
+          surfaceAlt: '#212622',
+          olive: '#5F6454',
+          stone: '#F3F4EF',
+          stoneAlt: '#E6E8DF',
+          ink: '#101411',
+          inkMuted: '#545B55',
+          muted: '#A8B0A9',
+          lime: '#D8F740',
+          limeHover: '#E5FF63',
+          border: 'rgba(243, 244, 239, 0.12)',
+          borderLight: 'rgba(16, 20, 17, 0.10)',
         },
       },
       fontFamily: {
@@ -27,10 +44,10 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       boxShadow: {
-        soft: '0 10px 30px -12px rgba(8, 25, 30, 0.25)',
-        glass: '0 8px 32px rgba(4, 18, 22, 0.35)',
-        cardLight: '0 12px 32px -14px rgba(16, 45, 53, 0.12)',
-        glow: '0 0 0 1px rgba(119, 216, 208, 0.28), 0 14px 36px -12px rgba(119, 216, 208, 0.22)',
+        soft: '0 14px 36px -18px rgba(0, 0, 0, 0.55)',
+        glass: '0 10px 36px rgba(0, 0, 0, 0.45)',
+        cardLight: '0 14px 34px -18px rgba(16, 20, 17, 0.14)',
+        glow: '0 0 0 1px rgba(216, 247, 64, 0.35), 0 16px 38px -12px rgba(216, 247, 64, 0.28)',
       },
       backgroundImage: {
         'hero-radial':

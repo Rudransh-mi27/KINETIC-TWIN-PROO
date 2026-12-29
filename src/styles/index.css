@@ -16,17 +16,17 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(119, 216, 208, 0.25);
+    background: rgba(216, 247, 64, 0.28);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(119, 216, 208, 0.45);
+    background: rgba(216, 247, 64, 0.48);
   }
 }
 
 @layer components {
   .glass-dark {
-    @apply bg-[#173E46]/70 backdrop-blur-md border border-kinetic-border shadow-glass;
+    @apply bg-[#171B18]/80 backdrop-blur-md border border-kinetic-border shadow-glass;
   }
 
   .glass-light {

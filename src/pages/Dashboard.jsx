@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   Activity,
+  ArrowUpRight,
   BarChart3,
   Calendar,
   Gauge,
@@ -20,10 +21,10 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import MetricCard from '../components/MetricCard';
 import ChartCard from '../components/ChartCard';
 import WorkoutCard from '../components/WorkoutCard';
 import StatePanel from '../components/StatePanel';
+import { Reveal } from '../components/ScrollEffects';
 import { useSessions } from '../hooks/useSessions';
 import { getSessionReport } from '../services/api';
 import { formatShortDate } from '../utils/formatters';
@@ -33,7 +34,6 @@ export default function Dashboard() {
   const { sessions, loading, error, refresh } = useSessions();
   const [avgVelocityValue, setAvgVelocityValue] = useState(null);
 
-  // Pull real average velocity from the latest session report (GET /sessions/:id/report)
   useEffect(() => {
     let active = true;
     const loadLatestVelocity = async () => {
@@ -78,45 +78,85 @@ export default function Dashboard() {
     }));
 
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <section
-        className={`relative overflow-hidden rounded-3xl border p-6 sm:p-8 ${
-          isLight
-            ? 'bg-kinetic-bg text-kinetic-text border-kinetic-bg'
-            : 'bg-gradient-to-br from-[#173E46] to-[#0E2931] border-kinetic-border shadow-soft'
-        }`}
-      >
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="surface-badge !text-[11px]">KinetiQ Pro Workspace</span>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Ready for your next tracked session?
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-kinetic-muted">
-              Track repetitions, joint angles, and movement velocity live via webcam, then save
-              structured reports directly to your backend.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link to="/app/workout" className="btn-primary !px-6 !py-3">
-              <Play className="h-4 w-4 fill-current" />
-              Quick Start Workout
-            </Link>
+    <div className="space-y-5">
+      {/* Top Asymmetric Row: Hero Welcome (8 cols) + Volt Lime Featured Velocity Card (4 cols) */}
+      <Reveal>
+        <section className="grid gap-5 lg:grid-cols-12">
+        <div
+          className={`lg:col-span-8 relative overflow-hidden rounded-[2rem] border p-7 sm:p-9 flex flex-col justify-between ${
+            isLight
+              ? 'bg-luxe-dark text-luxe-stone border-luxe-dark'
+              : 'bg-gradient-to-br from-[#232822] via-luxe-surface to-luxe-dark border-white/10'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-luxe-lime">
+              <span className="h-1.5 w-1.5 rounded-full bg-luxe-lime" />
+              KinetiQ Pro Workspace
+            </span>
             <button
               type="button"
               onClick={() => {
                 health.recheck();
                 refresh();
               }}
-              className="btn-secondary-dark !px-4 !py-3"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-luxe-stone transition-colors hover:border-luxe-lime/50 hover:text-luxe-lime"
               title="Refresh dashboard data"
+              aria-label="Refresh dashboard data"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
+
+          <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-[-0.025em] leading-[1.08]">
+                Ready for your next
+                <br className="hidden sm:block" /> tracked session?
+              </h1>
+              <p className="mt-2.5 max-w-md text-sm text-luxe-muted">
+                Track reps, joint angles, posture cues, and movement velocity live via webcam.
+              </p>
+            </div>
+            <Link
+              to="/app/workout"
+              className="group shrink-0 inline-flex items-center gap-2.5 rounded-full bg-luxe-lime pl-5 pr-1.5 py-1.5 text-sm font-bold text-luxe-ink shadow-glow transition-all hover:bg-luxe-limeHover hover:-translate-y-0.5"
+            >
+              <span>Start Workout</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-luxe-ink text-luxe-lime transition-transform group-hover:rotate-12">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Highlighted Electric Volt Lime Hero Metric */}
+        <div className="lg:col-span-4 flex flex-col justify-between rounded-[2rem] bg-luxe-lime p-7 sm:p-8 text-luxe-ink">
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-luxe-ink/75">
+              Latest Avg Velocity
+            </span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-luxe-ink text-luxe-lime">
+              <Gauge className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="mt-8">
+            <p className="font-mono text-4xl sm:text-5xl font-bold tracking-tight leading-none">
+              {avgVelocityValue !== null ? `${avgVelocityValue}` : '—'}
+              {avgVelocityValue !== null && (
+                <span className="ml-1.5 text-lg font-semibold text-luxe-ink/70">m/s</span>
+              )}
+            </p>
+            <p className="mt-2.5 text-xs font-medium text-luxe-ink/75">
+              {avgVelocityValue !== null
+                ? 'From your latest saved session report'
+                : 'Save a workout to calculate average velocity'}
+            </p>
+          </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Service Offline Notice */}
       {health.status === 'offline' && (
@@ -150,59 +190,83 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Key Metrics — Strictly real backend values or honest empty indicators */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Today's Summary"
-          value={loading ? '…' : error ? '—' : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'}`}
-          sublabel={
-            error
-              ? import.meta.env.DEV
-                ? 'Backend unavailable'
-                : 'Unavailable'
-              : `${todayReps} reps logged today`
-          }
-          icon={Calendar}
-          light={isLight}
-        />
-        <MetricCard
-          label="Completed Sessions"
-          value={loading ? '…' : error ? '—' : sessions.length}
-          sublabel={
-            sessions.length === 0 && !error
-              ? 'No saved sessions yet'
-              : import.meta.env.DEV
-              ? 'From GET /api/sessions'
-              : 'Saved workouts'
-          }
-          icon={Activity}
-          light={isLight}
-        />
-        <MetricCard
-          label="Total Repetitions"
-          value={loading ? '…' : error ? '—' : totalReps}
-          sublabel={
-            import.meta.env.DEV ? 'Sum across saved backend history' : 'Across all saved workouts'
-          }
-          icon={Repeat}
-          light={isLight}
-        />
-        <MetricCard
-          label="Latest Avg Velocity"
-          value={avgVelocityValue !== null ? `${avgVelocityValue} m/s` : '—'}
-          sublabel={
-            avgVelocityValue !== null
-              ? 'From latest session report'
-              : 'Available after saving a session'
-          }
-          icon={Gauge}
-          accent
-          light={isLight}
-        />
+      {/* Middle Asymmetric Bento Stats (5 / 4 / 3 — distinct proportions & surfaces) */}
+      <Reveal delay={90}>
+        <section className="grid gap-5 md:grid-cols-12">
+        <div
+          className={`md:col-span-5 flex items-center justify-between gap-4 rounded-[2rem] border p-6 sm:p-7 ${
+            isLight
+              ? 'bg-white border-luxe-borderLight text-luxe-ink'
+              : 'bg-luxe-surface border-white/10 text-luxe-stone'
+          }`}
+        >
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-luxe-muted">
+              Today&apos;s Summary
+            </span>
+            <p className="mt-2 font-mono text-3xl sm:text-4xl font-bold tracking-tight">
+              {loading ? '…' : error ? '—' : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'}`}
+            </p>
+            <p className="mt-1.5 text-xs text-luxe-muted">
+              {error
+                ? import.meta.env.DEV
+                  ? 'Backend unavailable'
+                  : 'Unavailable'
+                : `${todayReps} reps logged today`}
+            </p>
+          </div>
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-luxe-lime/15 text-luxe-lime border border-luxe-lime/30">
+            <Calendar className="h-6 w-6" />
+          </div>
+        </div>
+
+        <div
+          className={`md:col-span-4 flex flex-col justify-between rounded-[2rem] border p-6 sm:p-7 ${
+            isLight
+              ? 'bg-luxe-stoneAlt border-luxe-borderLight text-luxe-ink'
+              : 'bg-luxe-surfaceAlt border-white/10 text-luxe-stone'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-luxe-muted">
+              Completed Sessions
+            </span>
+            <Activity className="h-4 w-4 text-luxe-lime" />
+          </div>
+          <div className="mt-4 flex items-baseline gap-3">
+            <p className="font-mono text-4xl font-bold tracking-tight">
+              {loading ? '…' : error ? '—' : sessions.length}
+            </p>
+            <span className="text-xs text-luxe-muted">
+              {sessions.length === 0 && !error
+                ? 'None yet'
+                : import.meta.env.DEV
+                ? 'GET /api/sessions'
+                : 'Saved workouts'}
+            </span>
+          </div>
+        </div>
+
+        <div className="md:col-span-3 flex flex-col justify-between rounded-[2rem] bg-luxe-stone p-6 sm:p-7 text-luxe-ink border border-luxe-ink/8">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-luxe-inkMuted">
+              Total Reps
+            </span>
+            <Repeat className="h-4 w-4 text-luxe-ink" />
+          </div>
+          <div className="mt-4">
+            <p className="font-mono text-4xl font-bold tracking-tight">
+              {loading ? '…' : error ? '—' : totalReps}
+            </p>
+            <p className="mt-1 text-[11px] text-luxe-inkMuted">All saved sessions</p>
+          </div>
+        </div>
       </section>
+      </Reveal>
 
       {/* Performance Chart + Recent Activity */}
-      <section className="grid gap-6 lg:grid-cols-12">
+      <Reveal delay={140}>
+        <section className="grid gap-5 lg:grid-cols-12">
         <ChartCard
           title="Recent Session Reps & Risk Trend"
           subtitle={
@@ -212,7 +276,7 @@ export default function Dashboard() {
           }
           badge={import.meta.env.DEV ? 'GET /api/sessions' : 'Recent History'}
           light={isLight}
-          className="lg:col-span-7"
+          className="lg:col-span-7 !rounded-[2rem]"
         >
           {loading ? (
             <StatePanel type="loading" title="Loading session data…" light={isLight} />
@@ -245,31 +309,31 @@ export default function Dashboard() {
                 <AreaChart data={chartData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
                   <defs>
                     <linearGradient id="repsArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#77D8D0" stopOpacity={0.42} />
-                      <stop offset="95%" stopColor="#77D8D0" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="#D8F740" stopOpacity={0.38} />
+                      <stop offset="95%" stopColor="#D8F740" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke={isLight ? 'rgba(16,45,53,0.08)' : 'rgba(165,232,226,0.1)'}
+                    stroke={isLight ? 'rgba(16,20,17,0.08)' : 'rgba(243,244,239,0.08)'}
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: isLight ? '#4A6369' : '#B6C9CC', fontSize: 11 }}
+                    tick={{ fill: isLight ? '#545B55' : '#A8B0A9', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: isLight ? '#4A6369' : '#B6C9CC', fontSize: 11 }}
+                    tick={{ fill: isLight ? '#545B55' : '#A8B0A9', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#102D35',
-                      borderColor: 'rgba(165,232,226,0.25)',
-                      borderRadius: '12px',
-                      color: '#F5FAFA',
+                      backgroundColor: '#171B18',
+                      borderColor: 'rgba(216,247,64,0.35)',
+                      borderRadius: '14px',
+                      color: '#F3F4EF',
                       fontSize: '12px',
                     }}
                   />
@@ -277,7 +341,7 @@ export default function Dashboard() {
                     type="monotone"
                     dataKey="reps"
                     name="Repetitions"
-                    stroke="#77D8D0"
+                    stroke="#D8F740"
                     strokeWidth={2.5}
                     fill="url(#repsArea)"
                   />
@@ -285,9 +349,9 @@ export default function Dashboard() {
                     type="monotone"
                     dataKey="riskScore"
                     name="Risk Score (est.)"
-                    stroke="#A5E8E2"
+                    stroke="#F3F4EF"
                     strokeDasharray="4 4"
-                    strokeWidth={1.8}
+                    strokeWidth={1.6}
                     fill="none"
                   />
                 </AreaChart>
@@ -298,13 +362,13 @@ export default function Dashboard() {
 
         {/* Quick Navigation & Recent Sessions */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between px-1">
             <h3 className="text-base font-bold">Recent Workout Activity</h3>
             {sessions.length > 0 && (
               <Link
                 to="/app/history"
-                className={`text-xs font-semibold ${
-                  isLight ? 'text-teal-700 hover:underline' : 'text-kinetic-accent hover:underline'
+                className={`text-xs font-bold hover:underline ${
+                  isLight ? 'text-luxe-ink' : 'text-luxe-lime'
                 }`}
               >
                 View all
@@ -318,53 +382,53 @@ export default function Dashboard() {
             <StatePanel
               type="error"
               title="History unavailable"
-              message="Connect to your backend server to view saved workouts."
+              message="Unable to load saved workouts right now."
               light={isLight}
             />
           ) : sessions.length === 0 ? (
             <div
-              className={`rounded-2xl border p-5 space-y-4 ${
+              className={`rounded-[2rem] border p-6 space-y-4 ${
                 isLight
-                  ? 'bg-white border-kinetic-borderLight shadow-cardLight'
-                  : 'bg-kinetic-card/75 border-kinetic-border'
+                  ? 'bg-white border-luxe-borderLight shadow-cardLight'
+                  : 'bg-luxe-surface border-white/10'
               }`}
             >
-              <p className={`text-sm ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+              <p className={`text-sm ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
                 No completed workouts saved yet. Explore workspace modules below:
               </p>
               <div className="grid gap-2.5">
                 <Link
                   to="/app/workout"
-                  className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-sm font-semibold transition-colors ${
                     isLight
-                      ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
+                      ? 'border-luxe-borderLight hover:bg-luxe-stone'
                       : 'border-white/10 hover:bg-white/5'
                   }`}
                 >
-                  <Play className="h-4 w-4 text-kinetic-accent" />
+                  <Play className="h-4 w-4 text-luxe-lime" />
                   Live Webcam Tracking
                 </Link>
                 <Link
                   to="/app/chat"
-                  className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-sm font-semibold transition-colors ${
                     isLight
-                      ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
+                      ? 'border-luxe-borderLight hover:bg-luxe-stone'
                       : 'border-white/10 hover:bg-white/5'
                   }`}
                 >
-                  <MessageSquareText className="h-4 w-4 text-kinetic-accent" />
+                  <MessageSquareText className="h-4 w-4 text-luxe-lime" />
                   Kinetic AI Coach Chat
                 </Link>
                 <Link
                   to="/app/analytics"
-                  className={`flex items-center gap-3 rounded-xl border p-3 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 rounded-2xl border p-3.5 text-sm font-semibold transition-colors ${
                     isLight
-                      ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
+                      ? 'border-luxe-borderLight hover:bg-luxe-stone'
                       : 'border-white/10 hover:bg-white/5'
                   }`}
                 >
-                  <BarChart3 className="h-4 w-4 text-kinetic-accent" />
-                  Analytics & Reports
+                  <BarChart3 className="h-4 w-4 text-luxe-lime" />
+                  Analytics &amp; Reports
                 </Link>
               </div>
             </div>
@@ -377,6 +441,7 @@ export default function Dashboard() {
           )}
         </div>
       </section>
+      </Reveal>
     </div>
   );
 }

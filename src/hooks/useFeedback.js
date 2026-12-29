@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSettings } from '../context/SettingsContext';
+import { speak as ttsSpeak, stopSpeaking } from '../services/tts';
 import {
   getFatigueCue,
   getMilestoneCue,
@@ -7,34 +8,10 @@ import {
   getSessionStartCue,
 } from '../utils/voicePrompts';
 
-function pickDefaultVoice(voices) {
-  if (!voices || voices.length === 0) return null;
-
-  const lower = (v) => (v.lang || '').toLowerCase();
-  const nameLower = (v) => (v.name || '').toLowerCase();
-  const findByLang = (prefix) => voices.find((v) => lower(v).startsWith(prefix));
-
-  // Prefer Google Hindi (hi-IN) first
-  const googleHindi = voices.find(
-    (v) =>
-      lower(v).startsWith('hi-in') &&
-      (nameLower(v).includes('google') || nameLower(v).includes('hindi') || nameLower(v).includes('हिन्दी'))
-  );
-  if (googleHindi) return googleHindi;
-
-  return (
-    findByLang('hi-in') ||
-    findByLang('hi') ||
-    findByLang('en-in') ||
-    findByLang('en') ||
-    voices[0]
-  );
-}
-
 /**
- * Provides voice feedback (Web Speech API) and buzzer alerts (Web Audio API)
- * with configurable cooldown (3–5 seconds), English/Hinglish coaching cues,
- * defaulting to Google Hindi (hi-IN) when available in the browser.
+ * Provides workout voice coaching via the ElevenLabs TTS backend proxy
+ * (`src/services/tts.js`, with automatic Web Speech fallback) and Web Audio
+ * buzzer alerts with configurable cooldown (3–5 seconds).
  */
 export function useFeedback() {
   const { settings } = useSettings();
@@ -44,28 +21,9 @@ export function useFeedback() {
   const sessionStartSpokenRef = useRef(false);
   const audioCtxRef = useRef(null);
 
-  const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const speechSupported = true;
   const audioSupported =
     typeof window !== 'undefined' && Boolean(window.AudioContext || window.webkitAudioContext);
-
-  const [voices, setVoices] = useState([]);
-
-  useEffect(() => {
-    if (!speechSupported) return;
-    const loadVoices = () => {
-      try {
-        const list = window.speechSynthesis.getVoices() || [];
-        setVoices(list);
-      } catch {
-        // Ignore browser voice enumeration errors
-      }
-    };
-    loadVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
-    return () => {
-      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
-    };
-  }, [speechSupported]);
 
   const getAudioContext = useCallback(() => {
     if (typeof window === 'undefined') return null;
@@ -121,31 +79,15 @@ export function useFeedback() {
   );
 
   const speak = useCallback(
-    (text, { priority = false } = {}) => {
+    (text) => {
       if (!settings.voiceEnabled || !text) return false;
-      if (!speechSupported) return false;
-
-      try {
-        if (priority) {
-          window.speechSynthesis.cancel();
-        }
-        const utterance = new SpeechSynthesisUtterance(text);
-        const chosenVoice = pickDefaultVoice(voices);
-        if (chosenVoice) {
-          utterance.voice = chosenVoice;
-          utterance.lang = chosenVoice.lang;
-        } else {
-          utterance.lang = 'hi-IN';
-        }
-        utterance.rate = settings.voiceRate || 1.0;
-        utterance.pitch = 1.0;
-        window.speechSynthesis.speak(utterance);
-        return true;
-      } catch {
-        return false;
-      }
+      ttsSpeak(text, {
+        rate: settings.voiceRate || 1.0,
+        language: settings.voiceLanguage || 'en',
+      });
+      return true;
     },
-    [settings.voiceEnabled, settings.voiceRate, speechSupported, voices]
+    [settings.voiceEnabled, settings.voiceLanguage, settings.voiceRate]
   );
 
   /**
@@ -160,14 +102,14 @@ export function useFeedback() {
       }
       lastAlertAtRef.current = now;
       playBuzzer(severity);
-      speak(message, { priority: severity === 'danger' });
+      speak(message);
       return true;
     },
     [playBuzzer, settings.alertCooldownSec, speak]
   );
 
   /**
-   * Announces a completed rep count locally (and plays milestone callout every 5 reps).
+   * Announces a completed rep count (and milestone callout every 5 reps).
    */
   const announceRep = useCallback(
     (repNumber) => {
@@ -176,9 +118,9 @@ export function useFeedback() {
       if (!settings.voiceEnabled) return;
 
       if (settings.milestonesEnabled && repNumber > 0 && repNumber % 5 === 0) {
-        speak(getMilestoneCue(repNumber, settings.voiceLanguage), { priority: false });
+        speak(getMilestoneCue(repNumber, settings.voiceLanguage));
       } else {
-        speak(`${repNumber}`, { priority: false });
+        speak(`${repNumber}`);
       }
     },
     [settings.milestonesEnabled, settings.voiceEnabled, settings.voiceLanguage, speak]
@@ -192,7 +134,7 @@ export function useFeedback() {
       if (sessionStartSpokenRef.current) return;
       sessionStartSpokenRef.current = true;
       unlockAudio();
-      speak(getSessionStartCue(exerciseLabel, settings.voiceLanguage), { priority: true });
+      speak(getSessionStartCue(exerciseLabel, settings.voiceLanguage));
     },
     [settings.voiceLanguage, speak, unlockAudio]
   );
@@ -204,7 +146,7 @@ export function useFeedback() {
     if (fatigueSpokenRef.current) return false;
     fatigueSpokenRef.current = true;
     playBuzzer('warning');
-    speak(getFatigueCue(settings.voiceLanguage), { priority: true });
+    speak(getFatigueCue(settings.voiceLanguage));
     return true;
   }, [playBuzzer, settings.voiceLanguage, speak]);
 
@@ -218,8 +160,7 @@ export function useFeedback() {
           totalReps,
           riskScore,
           language: settings.voiceLanguage,
-        }),
-        { priority: true }
+        })
       );
     },
     [settings.voiceLanguage, speak]
@@ -230,14 +171,13 @@ export function useFeedback() {
     lastSpokenRepRef.current = 0;
     fatigueSpokenRef.current = false;
     sessionStartSpokenRef.current = false;
-    if (speechSupported) {
-      window.speechSynthesis.cancel();
-    }
-  }, [speechSupported]);
+    stopSpeaking();
+  }, []);
 
   return {
     playBuzzer,
     speak,
+    stopSpeaking,
     triggerAlert,
     announceRep,
     announceSessionStart,

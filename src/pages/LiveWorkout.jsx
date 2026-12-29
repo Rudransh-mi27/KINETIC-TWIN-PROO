@@ -19,6 +19,7 @@ import { saveSession } from '../services/api';
 import { useFeedback } from '../hooks/useFeedback';
 import { useSettings } from '../context/SettingsContext';
 import { getPostureCue } from '../utils/voicePrompts';
+import { stopSpeaking } from '../services/tts';
 
 /**
  * Maps frontend/backend exercise IDs to Member 3's biomechanics engine names.
@@ -102,9 +103,21 @@ export default function LiveWorkout() {
   const selectedExercise = getExerciseById(selectedExerciseId);
   const engineExercise = toEngineExercise(selectedExerciseId);
 
+  // Stop any playing voice cue when component unmounts
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
   // Elapsed workout timer while camera is active and exercise is supported
   useEffect(() => {
-    if (!cameraActive || !selectedExercise.backendSupported) return;
+    if (!cameraActive || !selectedExercise.backendSupported) {
+      if (!cameraActive) {
+        stopSpeaking();
+      }
+      return;
+    }
     if (!sessionStartRef.current) {
       sessionStartRef.current = Date.now();
     }

@@ -71,7 +71,9 @@ export default function Settings() {
               Voice & Audio Feedback
             </h2>
             <p className={`text-xs mt-1 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-              Configure Web Speech API voice cues and Web Audio API buzzer notifications.
+              {import.meta.env.DEV
+                ? 'Configure Web Speech API voice cues and Web Audio API buzzer notifications.'
+                : 'Configure spoken coaching cues and alert buzzer notifications.'}
             </p>
           </div>
           <button
@@ -91,7 +93,9 @@ export default function Settings() {
         {/* Voice toggle */}
         <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
           <div>
-            <p className="text-sm font-semibold">Voice Feedback (Web Speech API)</p>
+            <p className="text-sm font-semibold">
+              {import.meta.env.DEV ? 'Voice Feedback (Web Speech API)' : 'Voice Feedback'}
+            </p>
             <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
               {speechSupported
                 ? 'Speaks rep counts and posture cues during live tracking.'
@@ -118,7 +122,9 @@ export default function Settings() {
         {/* Audio buzzer toggle */}
         <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
           <div>
-            <p className="text-sm font-semibold">Audio Alert Buzzer (Web Audio API)</p>
+            <p className="text-sm font-semibold">
+              {import.meta.env.DEV ? 'Audio Alert Buzzer (Web Audio API)' : 'Audio Alert Buzzer'}
+            </p>
             <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
               {audioSupported
                 ? 'Plays subtle tone alerts on posture warnings or fatigue drop.'
@@ -261,13 +267,13 @@ export default function Settings() {
       <section className={`rounded-2xl border p-6 ${cardSurface}`}>
         <h2 className="text-base font-bold">Workspace Appearance</h2>
         <p className={`text-xs mt-1 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-          Switch the dashboard workspace between balanced dark teal and crisp light surfaces.
+          Switch the dashboard workspace between obsidian dark and crisp warm stone light surfaces.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           {[
-            { id: 'dark', label: 'Deep Teal Dark', icon: Moon },
-            { id: 'light', label: 'Clean Surface Light', icon: Sun },
+            { id: 'dark', label: 'Obsidian Dark', icon: Moon },
+            { id: 'light', label: 'Warm Stone Light', icon: Sun },
           ].map(({ id, label, icon: Icon }) => {
             const active = settings.workspaceTheme === id;
             return (
@@ -277,11 +283,11 @@ export default function Settings() {
                 onClick={() => updateSetting('workspaceTheme', id)}
                 className={`flex items-center justify-center gap-2 rounded-2xl border py-3.5 text-sm font-semibold transition-all ${
                   active
-                    ? 'border-kinetic-accent bg-kinetic-accent/15 text-kinetic-accentLight'
+                    ? 'border-luxe-lime bg-luxe-lime text-luxe-ink'
                     : isLight
                     ? 'border-kinetic-borderLight bg-kinetic-surface text-kinetic-inkMuted'
                     : 'border-white/10 bg-white/[0.03] text-kinetic-muted hover:bg-white/5'
-                } ${active && isLight ? '!text-kinetic-bg !bg-teal-50 !border-teal-600' : ''}`}
+                }`}
               >
                 <Icon className="h-4 w-4" />
                 {label}
@@ -291,81 +297,77 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Camera Permission Information */}
-      <section className={`rounded-2xl border p-6 ${cardSurface}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold flex items-center gap-2">
-              <Camera className="h-4 w-4 text-kinetic-accent" />
-              Camera Permission Status
-            </h2>
-            <p className={`text-xs mt-1 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-              Used solely on-device for MediaPipe Pose landmark detection.
-            </p>
-          </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
-              cameraPerm === 'granted'
-                ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                : cameraPerm === 'denied'
-                ? 'border-rose-400/35 bg-rose-500/15 text-rose-300'
-                : 'border-white/15 bg-white/5 text-kinetic-muted'
-            }`}
-          >
-            {cameraPerm === 'granted' && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {cameraPerm}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={checkCameraPermission}
-          className={`mt-4 inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold ${
-            isLight
-              ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
-              : 'border-kinetic-border hover:bg-white/5'
-          }`}
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Re-check Permission
-        </button>
-      </section>
-
-      {/* System Status Section */}
-      <section className={`rounded-2xl border p-6 space-y-4 ${cardSurface}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold flex items-center gap-2">
-              <Server className="h-4 w-4 text-kinetic-accent" />
-              {import.meta.env.DEV ? 'Backend API Configuration' : 'System Status'}
-            </h2>
-            {import.meta.env.DEV && health.apiBaseUrl ? (
-              <p className="mt-1 font-mono text-xs text-kinetic-accentLight break-all">
-                {health.apiBaseUrl}
+      {/* Camera Permission Information (Development only) */}
+      {import.meta.env.DEV && (
+        <section className={`rounded-2xl border p-6 ${cardSurface}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <Camera className="h-4 w-4 text-kinetic-accent" />
+                Camera Permission Status
+              </h2>
+              <p className={`text-xs mt-1 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+                Used solely on-device for MediaPipe Pose landmark detection.
               </p>
-            ) : (
-              <p className={`mt-1 text-xs font-medium ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
-                {health.status === 'online'
-                  ? 'All services operational.'
-                  : health.status === 'checking'
-                  ? 'Checking service availability…'
-                  : 'Service is temporarily unavailable.'}
-              </p>
-            )}
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
+                cameraPerm === 'granted'
+                  ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                  : cameraPerm === 'denied'
+                  ? 'border-rose-400/35 bg-rose-500/15 text-rose-300'
+                  : 'border-white/15 bg-white/5 text-kinetic-muted'
+              }`}
+            >
+              {cameraPerm === 'granted' && <CheckCircle2 className="h-3.5 w-3.5" />}
+              {cameraPerm}
+            </span>
           </div>
           <button
             type="button"
-            onClick={health.recheck}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+            onClick={checkCameraPermission}
+            className={`mt-4 inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold ${
               isLight
                 ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
                 : 'border-kinetic-border hover:bg-white/5'
             }`}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${health.status === 'checking' ? 'animate-spin' : ''}`} />
-            {import.meta.env.DEV ? 'Check /health' : 'Check Status'}
+            <RefreshCw className="h-3.5 w-3.5" />
+            Re-check Permission
           </button>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* System Status Section (Development only) */}
+      {import.meta.env.DEV && (
+        <section className={`rounded-2xl border p-6 space-y-4 ${cardSurface}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <Server className="h-4 w-4 text-kinetic-accent" />
+                Backend API Configuration
+              </h2>
+              {health.apiBaseUrl && (
+                <p className="mt-1 font-mono text-xs text-kinetic-accentLight break-all">
+                  {health.apiBaseUrl}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={health.recheck}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                isLight
+                  ? 'border-kinetic-borderLight hover:bg-kinetic-surface'
+                  : 'border-kinetic-border hover:bg-white/5'
+              }`}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${health.status === 'checking' ? 'animate-spin' : ''}`} />
+              Check /health
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
