@@ -48,7 +48,7 @@ export function createVelocityTracker(options = {}) {
     let lastDropPercent = 0;
     let lastFatigueWarning = false;
 
-    function update(positionY, timestamp = performance.now(), phase = null) {
+    function update(positionY, timestamp = performance.now(), phase = null, bodyScale = null) {
         if (
             typeof positionY !== "number" ||
             !Number.isFinite(positionY)
@@ -77,8 +77,16 @@ export function createVelocityTracker(options = {}) {
             return getState();
         }
 
-        const signedVelocity = (positionY - previousY) / deltaTime;
-        const rawSpeed = Math.min(Math.abs(signedVelocity), maxVelocity);
+        const hasScale =
+            typeof bodyScale === "number" &&
+            Number.isFinite(bodyScale) &&
+            bodyScale > 0.05;
+        const normalizedDelta = hasScale
+            ? (positionY - previousY) / bodyScale
+            : positionY - previousY;
+        const effectiveMaxVelocity = hasScale ? Math.max(maxVelocity, 6.0) : maxVelocity;
+        const signedVelocity = normalizedDelta / deltaTime;
+        const rawSpeed = Math.min(Math.abs(signedVelocity), effectiveMaxVelocity);
 
         currentVelocity =
             smoothingAlpha * rawSpeed + (1 - smoothingAlpha) * currentVelocity;
