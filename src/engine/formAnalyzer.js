@@ -6,8 +6,6 @@
 import {
     calculateAngle,
     calculateBackTilt,
-    calculateHipAngle,
-    calculateKneeAngle,
     isLandmarkValid
 } from "./angleUtils";
 import { EXPECTED_LANDMARK_COUNT, LANDMARK_INDEX } from "./poseDetector";
@@ -22,6 +20,7 @@ const DEFAULT_CONFIG = {
     minSafeHipAngleDeg: 55,
     minPushupBodyLineDeg: 150,
     hipLineDeviationThreshold: 0.03,
+    hipLineDeviationRatioThreshold: 0.06,
     maxKneeAsymmetryDeg: 20,
     maxJointAsymmetryDeg: 20,
     frontViewMinHipToTorsoRatio: 0.28,
@@ -40,6 +39,7 @@ export function createFormAnalyzer(options = {}) {
         minSafeHipAngleDeg,
         minPushupBodyLineDeg,
         hipLineDeviationThreshold,
+        hipLineDeviationRatioThreshold,
         maxKneeAsymmetryDeg,
         maxJointAsymmetryDeg,
         frontViewMinHipToTorsoRatio,
@@ -91,18 +91,19 @@ export function createFormAnalyzer(options = {}) {
         const leftAnkle = landmarks[LANDMARK_INDEX.leftAnkle];
         const rightAnkle = landmarks[LANDMARK_INDEX.rightAnkle];
 
-        // Fast direct checks (avoids allocating array + closure every frame)
-        const allVisible =
-            isLandmarkValid(leftShoulder, minVisibility) &&
-            isLandmarkValid(rightShoulder, minVisibility) &&
-            isLandmarkValid(leftHip, minVisibility) &&
-            isLandmarkValid(rightHip, minVisibility) &&
-            isLandmarkValid(leftKnee, minVisibility) &&
-            isLandmarkValid(rightKnee, minVisibility) &&
-            isLandmarkValid(leftAnkle, minVisibility) &&
-            isLandmarkValid(rightAnkle, minVisibility);
+        // Require at least one complete side chain so side-view squats don't drop out
+        const leftChainOk =
+            isLandmarkValid(leftShoulder, sideViewMinVisibility) &&
+            isLandmarkValid(leftHip, sideViewMinVisibility) &&
+            isLandmarkValid(leftKnee, sideViewMinVisibility) &&
+            isLandmarkValid(leftAnkle, sideViewMinVisibility);
+        const rightChainOk =
+            isLandmarkValid(rightShoulder, sideViewMinVisibility) &&
+            isLandmarkValid(rightHip, sideViewMinVisibility) &&
+            isLandmarkValid(rightKnee, sideViewMinVisibility) &&
+            isLandmarkValid(rightAnkle, sideViewMinVisibility);
 
-        if (!allVisible) {
+        if (!leftChainOk && !rightChainOk) {
             resetCounters();
             return {
                 valid: false,
@@ -115,6 +116,12 @@ export function createFormAnalyzer(options = {}) {
             };
         }
 
+        const bothChainsVisible = leftChainOk && rightChainOk;
+        const aspectRatio =
+            Number.isFinite(precomputed?.aspectRatio) && precomputed.aspectRatio > 0
+                ? precomputed.aspectRatio
+                : 1;
+
         const riskFlags = [];
         const feedback = [];
 
@@ -126,7 +133,8 @@ export function createFormAnalyzer(options = {}) {
                 rightShoulder,
                 leftHip,
                 rightHip,
-                minVisibility
+                sideViewMinVisibility,
+                aspectRatio
             );
 
         let unsafeAngle = false;
@@ -146,10 +154,14 @@ export function createFormAnalyzer(options = {}) {
         // 2. Knee angles (unsafe hyper-flexion + bilateral asymmetry)
         const leftKneeAngle =
             precomputed?.leftKnee ??
-            calculateKneeAngle(leftHip, leftKnee, leftAnkle, minVisibility);
+            (leftChainOk
+                ? calculateAngle(leftHip, leftKnee, leftAnkle, sideViewMinVisibility, aspectRatio)
+                : null);
         const rightKneeAngle =
             precomputed?.rightKnee ??
-            calculateKneeAngle(rightHip, rightKnee, rightAnkle, minVisibility);
+            (rightChainOk
+                ? calculateAngle(rightHip, rightKnee, rightAnkle, sideViewMinVisibility, aspectRatio)
+                : null);
         const avgKneeAngle =
             leftKneeAngle !== null && rightKneeAngle !== null
                 ? (leftKneeAngle + rightKneeAngle) * 0.5
@@ -168,6 +180,7 @@ export function createFormAnalyzer(options = {}) {
         }
 
         if (
+            bothChainsVisible &&
             leftKneeAngle !== null &&
             rightKneeAngle !== null &&
             avgKneeAngle !== null &&
@@ -185,33 +198,38 @@ export function createFormAnalyzer(options = {}) {
         }
 
         // 3. Scale-normalized front-view Knee Valgus detection
-        const shoulderMidX = (leftShoulder.x + rightShoulder.x) * 0.5;
-        const shoulderMidY = (leftShoulder.y + rightShoulder.y) * 0.5;
-        const hipMidX = (leftHip.x + rightHip.x) * 0.5;
-        const hipMidY = (leftHip.y + rightHip.y) * 0.5;
-
-        const hipWidth = Math.abs(leftHip.x - rightHip.x);
-        const torsoLength = Math.hypot(shoulderMidX - hipMidX, shoulderMidY - hipMidY);
-        const isFrontView =
-            torsoLength > 1e-4 && hipWidth / torsoLength >= frontViewMinHipToTorsoRatio;
-
+        let isFrontView = false;
         let kneeWidthRatio = null;
 
-        if (isFrontView) {
-            const kneeWidth = Math.abs(leftKnee.x - rightKnee.x);
-            const ankleWidth = Math.abs(leftAnkle.x - rightAnkle.x);
-            const referenceWidth = Math.max(hipWidth, ankleWidth);
+        if (bothChainsVisible) {
+            const shoulderMidX = (leftShoulder.x + rightShoulder.x) * 0.5;
+            const shoulderMidY = (leftShoulder.y + rightShoulder.y) * 0.5;
+            const hipMidX = (leftHip.x + rightHip.x) * 0.5;
+            const hipMidY = (leftHip.y + rightHip.y) * 0.5;
 
-            if (referenceWidth > 1e-4) {
-                kneeWidthRatio = Number((kneeWidth / referenceWidth).toFixed(2));
-                if (kneeWidthRatio < valgusRatioThreshold) {
-                    valgusFrames++;
-                } else {
-                    valgusFrames = 0;
+            const hipWidth = Math.abs(leftHip.x - rightHip.x);
+            const torsoLength = Math.hypot(shoulderMidX - hipMidX, shoulderMidY - hipMidY);
+            isFrontView =
+                torsoLength > 1e-4 && hipWidth / torsoLength >= frontViewMinHipToTorsoRatio;
+
+            if (isFrontView) {
+                const kneeWidth = Math.abs(leftKnee.x - rightKnee.x);
+                const ankleWidth = Math.abs(leftAnkle.x - rightAnkle.x);
+                const referenceWidth = Math.max(hipWidth, ankleWidth);
+
+                if (referenceWidth > 1e-4) {
+                    kneeWidthRatio = Number((kneeWidth / referenceWidth).toFixed(2));
+                    if (kneeWidthRatio < valgusRatioThreshold) {
+                        valgusFrames++;
+                    } else {
+                        valgusFrames = 0;
+                    }
                 }
+            } else {
+                // Side view — skip front-view valgus check to prevent false warnings
+                valgusFrames = 0;
             }
         } else {
-            // Side view — skip front-view valgus check to prevent false warnings
             valgusFrames = 0;
         }
 
@@ -235,8 +253,9 @@ export function createFormAnalyzer(options = {}) {
         };
     }
 
-    function analyzeBicepCurl(landmarks) {
+    function analyzeBicepCurl(landmarks, precomputed = null) {
         if (!landmarks || landmarks.length < EXPECTED_LANDMARK_COUNT) {
+            resetCounters();
             return {
                 valid: false,
                 unsafeAngle: false,
@@ -250,16 +269,50 @@ export function createFormAnalyzer(options = {}) {
 
         const leftShoulder = landmarks[LANDMARK_INDEX.leftShoulder];
         const rightShoulder = landmarks[LANDMARK_INDEX.rightShoulder];
+        const leftElbow = landmarks[LANDMARK_INDEX.leftElbow];
+        const rightElbow = landmarks[LANDMARK_INDEX.rightElbow];
+        const leftWrist = landmarks[LANDMARK_INDEX.leftWrist];
+        const rightWrist = landmarks[LANDMARK_INDEX.rightWrist];
         const leftHip = landmarks[LANDMARK_INDEX.leftHip];
         const rightHip = landmarks[LANDMARK_INDEX.rightHip];
 
-        const torsoLean = calculateBackTilt(
-            leftShoulder,
-            rightShoulder,
-            leftHip,
-            rightHip,
-            minVisibility
-        );
+        const leftArmOk =
+            isLandmarkValid(leftShoulder, sideViewMinVisibility) &&
+            isLandmarkValid(leftElbow, sideViewMinVisibility) &&
+            isLandmarkValid(leftWrist, sideViewMinVisibility);
+        const rightArmOk =
+            isLandmarkValid(rightShoulder, sideViewMinVisibility) &&
+            isLandmarkValid(rightElbow, sideViewMinVisibility) &&
+            isLandmarkValid(rightWrist, sideViewMinVisibility);
+
+        if (!leftArmOk && !rightArmOk) {
+            resetCounters();
+            return {
+                valid: false,
+                unsafeAngle: false,
+                view: "unknown",
+                torsoLean: null,
+                kneeWidthRatio: null,
+                riskFlags: ["LOW_VISIBILITY"],
+                feedback: ["Keep at least one arm clearly visible."]
+            };
+        }
+
+        const aspectRatio =
+            Number.isFinite(precomputed?.aspectRatio) && precomputed.aspectRatio > 0
+                ? precomputed.aspectRatio
+                : 1;
+
+        const torsoLean =
+            precomputed?.backTilt ??
+            calculateBackTilt(
+                leftShoulder,
+                rightShoulder,
+                leftHip,
+                rightHip,
+                sideViewMinVisibility,
+                aspectRatio
+            );
 
         const riskFlags = [];
         const feedback = [];
@@ -282,7 +335,7 @@ export function createFormAnalyzer(options = {}) {
         return {
             valid: true,
             unsafeAngle,
-            view: "unknown",
+            view: leftArmOk && rightArmOk ? "front" : "side",
             torsoLean: torsoLean !== null ? Number(torsoLean.toFixed(1)) : null,
             kneeWidthRatio: null,
             riskFlags,
@@ -359,15 +412,20 @@ export function createFormAnalyzer(options = {}) {
             ankle = rAnkle;
         }
 
+        const aspectRatio =
+            Number.isFinite(precomputed?.aspectRatio) && precomputed.aspectRatio > 0
+                ? precomputed.aspectRatio
+                : 1;
         const bodyLineAngle =
             precomputed?.bodyLine ??
-            calculateAngle(shoulder, hip, ankle, sideViewMinVisibility);
+            calculateAngle(shoulder, hip, ankle, sideViewMinVisibility, aspectRatio);
 
         const riskFlags = [];
         const feedback = [];
         let unsafeAngle = false;
 
         // Determine sag (hip below shoulder-ankle line) vs pike (hip above line)
+        // Normalized by shoulder-to-ankle length so camera distance does not skew detection
         if (bodyLineAngle !== null && bodyLineAngle < minPushupBodyLineDeg) {
             const dx = ankle.x - shoulder.x;
             const t =
@@ -376,11 +434,19 @@ export function createFormAnalyzer(options = {}) {
                     : 0.5;
             const expectedLineY = shoulder.y + t * (ankle.y - shoulder.y);
             const deltaY = hip.y - expectedLineY;
+            const bodyLength = Math.hypot(
+                (ankle.x - shoulder.x) * aspectRatio,
+                ankle.y - shoulder.y
+            );
+            const effectiveThreshold =
+                bodyLength > 0.05
+                    ? bodyLength * hipLineDeviationRatioThreshold
+                    : hipLineDeviationThreshold;
 
-            if (deltaY > hipLineDeviationThreshold) {
+            if (deltaY > effectiveThreshold) {
                 hipSagFrames++;
                 hipPikeFrames = 0;
-            } else if (deltaY < -hipLineDeviationThreshold) {
+            } else if (deltaY < -effectiveThreshold) {
                 hipPikeFrames++;
                 hipSagFrames = 0;
             } else {
@@ -487,6 +553,10 @@ export function createFormAnalyzer(options = {}) {
             };
         }
 
+        const aspectRatio =
+            Number.isFinite(precomputed?.aspectRatio) && precomputed.aspectRatio > 0
+                ? precomputed.aspectRatio
+                : 1;
         const riskFlags = [];
         const feedback = [];
         let unsafeAngle = false;
@@ -494,7 +564,7 @@ export function createFormAnalyzer(options = {}) {
         // Torso inclination (normal deadlift hinge reaches ~45°-60°; flag > 65°)
         const torsoLean =
             precomputed?.backTilt ??
-            calculateBackTilt(lShoulder, rShoulder, lHip, rHip, sideViewMinVisibility);
+            calculateBackTilt(lShoulder, rShoulder, lHip, rHip, sideViewMinVisibility, aspectRatio);
 
         if (torsoLean !== null && torsoLean > maxDeadliftTorsoLeanDeg) {
             torsoLeanFrames++;
@@ -511,10 +581,10 @@ export function createFormAnalyzer(options = {}) {
         // Hip angle (primary hinge angle)
         const leftHipAngle =
             precomputed?.leftHip ??
-            calculateHipAngle(lShoulder, lHip, lKnee, sideViewMinVisibility);
+            calculateAngle(lShoulder, lHip, lKnee, sideViewMinVisibility, aspectRatio);
         const rightHipAngle =
             precomputed?.rightHip ??
-            calculateHipAngle(rShoulder, rHip, rKnee, sideViewMinVisibility);
+            calculateAngle(rShoulder, rHip, rKnee, sideViewMinVisibility, aspectRatio);
         const avgHipAngle =
             leftHipAngle !== null && rightHipAngle !== null
                 ? (leftHipAngle + rightHipAngle) * 0.5
@@ -535,10 +605,10 @@ export function createFormAnalyzer(options = {}) {
         // Detect squatting the deadlift instead of hinging
         const leftKneeAngle =
             precomputed?.leftKnee ??
-            calculateKneeAngle(lHip, lKnee, lAnkle, sideViewMinVisibility);
+            calculateAngle(lHip, lKnee, lAnkle, sideViewMinVisibility, aspectRatio);
         const rightKneeAngle =
             precomputed?.rightKnee ??
-            calculateKneeAngle(rHip, rKnee, rAnkle, sideViewMinVisibility);
+            calculateAngle(rHip, rKnee, rAnkle, sideViewMinVisibility, aspectRatio);
         const avgKneeAngle =
             leftKneeAngle !== null && rightKneeAngle !== null
                 ? (leftKneeAngle + rightKneeAngle) * 0.5

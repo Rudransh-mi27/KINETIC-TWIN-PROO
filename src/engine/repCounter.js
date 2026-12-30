@@ -1,6 +1,6 @@
 /**
  * KinetiQ Pro
- * Repetition State Machines (Shared core for Squat, Push-up, Deadlift)
+ * Repetition State Machines (Shared core for Squat, Push-up, Deadlift, Bicep Curl)
  * Transitions: <startPhase> -> down -> bottom -> up -> <startPhase>
  */
 
@@ -40,6 +40,18 @@ const DEADLIFT_DEFAULTS = {
     requireStandingStart: true
 };
 
+const BICEP_CURL_DEFAULTS = {
+    startPhase: "extended",
+    standingAngle: 145,
+    downEnterAngle: 135,
+    bottomEnterAngle: 75,
+    bottomExitAngle: 85,
+    minRomDeg: 50,
+    minHoldFrames: 2,
+    minRepDurationMs: 250,
+    requireStandingStart: true
+};
+
 /**
  * Shared angle-cycle state machine parameterized per exercise.
  * Designed to catch both slow and fast FULL reps while strictly rejecting:
@@ -49,7 +61,7 @@ const DEADLIFT_DEFAULTS = {
  *  - unrealistically fast twitches (minRepDurationMs measured from real descent start)
  *  - entering frame mid-rep (requireStandingStart calibration)
  */
-function createAngleCycleCounter(options = {}) {
+export function createAngleCycleCounter(options = {}) {
     const {
         startPhase,
         standingAngle,
@@ -235,4 +247,28 @@ export function createPushupCounter(options = {}) {
 // Deadlift counter (hip angle: standing -> down -> bottom -> up -> standing)
 export function createDeadliftCounter(options = {}) {
     return createAngleCycleCounter({ ...DEADLIFT_DEFAULTS, ...options });
+}
+
+// Bicep curl counter (elbow angle: extended -> down -> bottom -> up -> extended)
+export function createBicepCurlCounter(options = {}) {
+    const counter = createAngleCycleCounter({ ...BICEP_CURL_DEFAULTS, ...options });
+
+    function withAlias(state) {
+        return {
+            ...state,
+            reachedTop: state.reachedBottom
+        };
+    }
+
+    return {
+        update(elbowAngle, timestamp = performance.now()) {
+            return withAlias(counter.update(elbowAngle, timestamp));
+        },
+        getState() {
+            return withAlias(counter.getState());
+        },
+        reset() {
+            return withAlias(counter.reset());
+        }
+    };
 }

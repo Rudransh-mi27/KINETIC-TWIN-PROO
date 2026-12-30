@@ -193,8 +193,8 @@ export default function WebcamPanel({
 
       setPoseStatus('loading');
       try {
-        // Use CPU (XNNPACK) directly to avoid WebGL context crashes that corrupt MediaPipe WASM memory
-        await initializePoseDetector({ delegate: 'CPU' });
+        // Prefer GPU delegate for higher FPS with the full model; falls back to CPU automatically
+        await initializePoseDetector({ delegate: 'GPU' });
         consecutiveErrorsRef.current = 0;
         setPoseStatus('ready');
         pacerRef.current.reset();

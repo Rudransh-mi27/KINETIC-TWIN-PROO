@@ -212,9 +212,8 @@ export default function LandingPage() {
                         <span
                           key={idx}
                           style={{ height: `${h}%` }}
-                          className={`flex-1 rounded-full ${
-                            idx < 4 ? 'bg-luxe-ink' : 'bg-luxe-lime'
-                          }`}
+                          className={`flex-1 rounded-full ${idx < 4 ? 'bg-luxe-ink' : 'bg-luxe-lime'
+                            }`}
                         />
                       ))}
                     </div>
@@ -325,11 +324,10 @@ export default function LandingPage() {
                     {['Ready', 'Down', 'Bottom', 'Up'].map((stage, i) => (
                       <span
                         key={stage}
-                        className={`flex-1 min-w-[60px] rounded-full py-1.5 px-2 text-center font-semibold ${
-                          i === 2
-                            ? 'bg-luxe-lime text-luxe-ink'
-                            : 'border border-white/10 bg-luxe-dark text-luxe-muted'
-                        }`}
+                        className={`flex-1 min-w-[60px] rounded-full py-1.5 px-2 text-center font-semibold ${i === 2
+                          ? 'bg-luxe-lime text-luxe-ink'
+                          : 'border border-white/10 bg-luxe-dark text-luxe-muted'
+                          }`}
                       >
                         {stage}
                       </span>
@@ -381,9 +379,8 @@ export default function LandingPage() {
                       <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                         <span
                           style={{ height: `${h}%` }}
-                          className={`w-full rounded-t-md ${
-                            i >= 5 ? 'bg-luxe-lime' : 'bg-white/20'
-                          }`}
+                          className={`w-full rounded-t-md ${i >= 5 ? 'bg-luxe-lime' : 'bg-white/20'
+                            }`}
                         />
                       </div>
                     ))}
@@ -641,11 +638,10 @@ export default function LandingPage() {
                     {[84, 78, 74, 68, 62, 54, 46, 38].map((h, i) => (
                       <div key={i} className="flex-1 flex flex-col items-center gap-2">
                         <div
-                          className={`w-full rounded-t-lg ${
-                            i >= 6
-                              ? 'bg-luxe-lime'
-                              : 'bg-gradient-to-t from-luxe-surfaceAlt to-luxe-stone/70'
-                          }`}
+                          className={`w-full rounded-t-lg ${i >= 6
+                            ? 'bg-luxe-lime'
+                            : 'bg-gradient-to-t from-luxe-surfaceAlt to-luxe-stone/70'
+                            }`}
                           style={{ height: `${h}%` }}
                         />
                         <span className="font-mono text-[9px] text-luxe-muted">R{i + 1}</span>
@@ -819,11 +815,10 @@ export default function LandingPage() {
                     >
                       <span>{faq.q}</span>
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all ${
-                          isOpen
-                            ? 'bg-luxe-lime text-luxe-ink rotate-180'
-                            : 'bg-luxe-surface text-luxe-stone'
-                        }`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all ${isOpen
+                          ? 'bg-luxe-lime text-luxe-ink rotate-180'
+                          : 'bg-luxe-surface text-luxe-stone'
+                          }`}
                       >
                         <ChevronDown className="h-4 w-4" />
                       </span>
