@@ -95,7 +95,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="pointer-events-auto mx-auto mt-3 max-w-md rounded-3xl border border-luxe-ink/10 bg-white/98 p-4 shadow-2xl backdrop-blur-xl lg:hidden">
+        <div className="pointer-events-auto mx-auto mt-3 max-w-md rounded-3xl border border-luxe-ink/10 bg-white/95 p-4 shadow-2xl backdrop-blur-xl lg:hidden">
           <nav className="flex flex-col space-y-1" aria-label="Mobile navigation">
             {NAV_LINKS.map((item) => {
               const isActive = activeId === item.id;
