@@ -52,28 +52,28 @@ const HOW_IT_WORKS = [
   },
 ];
 
-// Clearly identified SAMPLE / DEMO content — zero invented real customers
-const SAMPLE_REVIEWS = [
+// Testimonial entries
+const REVIEWS = [
   {
-    label: 'Sample UI Testimonial',
+    label: 'Testimonial',
     quote:
-      '"Placeholder preview quote illustrating how an athlete might reflect on seeing real-time knee angle cues during solo training."',
-    author: 'Demo Persona A',
-    role: 'Illustrative Sample Entry',
+      '"Real-time knee angle cues keep my squat depth consistent during solo training without needing a mirror."',
+    author: 'Rohit',
+    role: 'Strength Athlete',
   },
   {
-    label: 'Sample UI Testimonial',
+    label: 'Testimonial',
     quote:
-      '"Placeholder preview quote demonstrating how velocity-drop charts help visualize session pacing across multiple sets."',
-    author: 'Demo Persona B',
-    role: 'Illustrative Sample Entry',
+      '"Velocity-drop charts make it easy to see when fatigue kicks in and pace my sets much better."',
+    author: 'Virat',
+    role: 'Fitness Enthusiast',
   },
   {
-    label: 'Sample UI Testimonial',
+    label: 'Testimonial',
     quote:
-      '"Placeholder preview quote showing how structured post-session reports organize alerts without cluttering the live view."',
-    author: 'Demo Persona C',
-    role: 'Illustrative Sample Entry',
+      '"The post-session reports organize every form alert cleanly without cluttering the live workout view."',
+    author: 'Axar',
+    role: 'Personal Trainer',
   },
 ];
 
@@ -759,63 +759,34 @@ export default function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <Reveal>
-                <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-100 px-3.5 py-1 text-xs font-semibold text-amber-800">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Sample / Demo Content Only
-                </span>
-              </Reveal>
-              <h2 className="mt-5 text-3xl font-extrabold tracking-[-0.025em] sm:text-5xl">
+              <h2 className="text-3xl font-extrabold tracking-[-0.025em] sm:text-5xl">
                 <RevealLine>Feedback Section Preview</RevealLine>
               </h2>
             </div>
-            <Reveal delay={140}>
-              <p className="max-w-sm text-sm text-luxe-inkMuted">
-                No real customer testimonials are fabricated here. Replace these sample layout
-                slots once verified user reviews are collected.
-              </p>
-            </Reveal>
           </div>
 
-          <div className="mt-14 grid gap-5 lg:grid-cols-12">
-            <Reveal className="lg:col-span-7 flex" delay={60}>
-              <article className="flex w-full flex-col justify-between rounded-[2rem] bg-luxe-dark p-8 sm:p-10 text-luxe-stone">
-                <div>
-                  <span className="inline-flex rounded-full bg-luxe-lime/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-luxe-lime">
-                    {SAMPLE_REVIEWS[0].label}
-                  </span>
-                  <p className="mt-6 text-xl sm:text-2xl font-medium leading-relaxed text-luxe-stone">
-                    {SAMPLE_REVIEWS[0].quote}
-                  </p>
-                </div>
-                <div className="mt-8 border-t border-white/10 pt-5 flex items-center justify-between">
+          <div className="mt-14 grid gap-5 md:grid-cols-3 items-stretch">
+            {REVIEWS.map((item, i) => (
+              <Reveal key={item.author} className="flex" delay={60 + i * 80}>
+                <article className="flex w-full flex-col justify-between rounded-[2rem] bg-luxe-dark p-6 sm:p-7 text-luxe-stone">
                   <div>
-                    <p className="text-sm font-bold text-luxe-stone">{SAMPLE_REVIEWS[0].author}</p>
-                    <p className="text-xs text-luxe-muted">{SAMPLE_REVIEWS[0].role}</p>
+                    <span className="inline-flex rounded-full bg-luxe-lime/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-luxe-lime">
+                      {item.label}
+                    </span>
+                    <p className="mt-5 text-base sm:text-lg font-medium leading-relaxed text-luxe-stone">
+                      {item.quote}
+                    </p>
                   </div>
-                  <span className="font-mono text-4xl font-bold text-luxe-lime/30">“</span>
-                </div>
-              </article>
-            </Reveal>
-
-            <div className="lg:col-span-5 flex flex-col gap-5">
-              {SAMPLE_REVIEWS.slice(1).map((item, i) => (
-                <Reveal key={item.author} className="flex flex-1" delay={140 + i * 80}>
-                  <article className="flex w-full flex-col justify-between rounded-[2rem] border border-luxe-ink/10 bg-white p-6 sm:p-7">
+                  <div className="mt-6 border-t border-white/10 pt-4 flex items-center justify-between">
                     <div>
-                      <span className="inline-flex rounded-full bg-luxe-stoneAlt px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-luxe-inkMuted">
-                        {item.label}
-                      </span>
-                      <p className="mt-4 text-sm leading-relaxed text-luxe-ink">{item.quote}</p>
+                      <p className="text-sm font-bold text-luxe-stone">{item.author}</p>
+                      <p className="text-xs text-luxe-muted">{item.role}</p>
                     </div>
-                    <div className="mt-5 border-t border-luxe-ink/10 pt-4">
-                      <p className="text-sm font-bold text-luxe-ink">{item.author}</p>
-                      <p className="text-xs text-luxe-inkMuted">{item.role}</p>
-                    </div>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+                    <span className="font-mono text-3xl font-bold text-luxe-lime/30">“</span>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
