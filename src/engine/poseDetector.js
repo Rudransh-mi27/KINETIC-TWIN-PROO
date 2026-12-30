@@ -5,8 +5,11 @@ import {
 
 const MEDIAPIPE_WASM_VERSION = "1.5.0";
 const WASM_BASE_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_WASM_VERSION}/wasm`;
-const MODEL_ASSET_URL =
-    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const MODEL_ASSET_URLS = Object.freeze({
+    full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+    heavy: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task"
+});
+const DEFAULT_MODEL = "full";
 
 export const EXPECTED_LANDMARK_COUNT = 33;
 
@@ -38,40 +41,51 @@ const LANDMARK_INDICES = LANDMARK_KEYS.map(key => LANDMARK_INDEX[key]);
 let poseLandmarker = null;
 let initPromise = null;
 let activeDelegate = null;
+let activeModel = null;
 let lastVideoTime = -1;
 let lastTimestamp = 0;
 
-async function createLandmarkerWithDelegate(vision, delegate) {
+async function createLandmarkerWithDelegate(vision, delegate, modelAssetPath) {
     return PoseLandmarker.createFromOptions(vision, {
         baseOptions: {
-            modelAssetPath: MODEL_ASSET_URL,
+            modelAssetPath,
             delegate
         },
         runningMode: "VIDEO",
         numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5
+        minPoseDetectionConfidence: 0.6,
+        minPosePresenceConfidence: 0.6,
+        minTrackingConfidence: 0.6
     });
 }
 
 // Initialize MediaPipe Pose model with deduplication and clean CPU fallback
-export async function initializePoseDetector({ delegate = "CPU" } = {}) {
+export async function initializePoseDetector({
+    delegate = "CPU",
+    model = DEFAULT_MODEL
+} = {}) {
     if (poseLandmarker) return poseLandmarker;
     if (initPromise) return initPromise;
+
+    const resolvedModel = Object.prototype.hasOwnProperty.call(MODEL_ASSET_URLS, model)
+        ? model
+        : DEFAULT_MODEL;
+    const modelAssetPath = MODEL_ASSET_URLS[resolvedModel];
 
     initPromise = (async () => {
         const vision = await FilesetResolver.forVisionTasks(WASM_BASE_URL);
 
         try {
-            poseLandmarker = await createLandmarkerWithDelegate(vision, delegate);
+            poseLandmarker = await createLandmarkerWithDelegate(vision, delegate, modelAssetPath);
             activeDelegate = delegate;
+            activeModel = resolvedModel;
         } catch (err) {
             if (delegate === "GPU") {
                 console.warn("MediaPipe GPU delegate failed; re-initializing on CPU.", err);
                 const freshVision = await FilesetResolver.forVisionTasks(WASM_BASE_URL);
-                poseLandmarker = await createLandmarkerWithDelegate(freshVision, "CPU");
+                poseLandmarker = await createLandmarkerWithDelegate(freshVision, "CPU", modelAssetPath);
                 activeDelegate = "CPU";
+                activeModel = resolvedModel;
             } else {
                 throw err;
             }
@@ -92,7 +106,8 @@ export async function initializePoseDetector({ delegate = "CPU" } = {}) {
 export function getPoseDetectorInfo() {
     return {
         initialized: Boolean(poseLandmarker),
-        delegate: activeDelegate
+        delegate: activeDelegate,
+        model: activeModel
     };
 }
 
@@ -201,6 +216,7 @@ export function closePoseDetector() {
     }
     initPromise = null;
     activeDelegate = null;
+    activeModel = null;
     lastVideoTime = -1;
     lastTimestamp = 0;
 }

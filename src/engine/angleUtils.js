@@ -58,6 +58,86 @@ export function calculateAngle(
     return angle;
 }
 
+function hasValid3DCoords(point) {
+    return (
+        Boolean(point) &&
+        Number.isFinite(point.x) &&
+        Number.isFinite(point.y) &&
+        Number.isFinite(point.z)
+    );
+}
+
+/**
+ * Calculate 3D joint angle (in degrees, [0, 180]) at vertex b using dot product.
+ * Optionally accepts corresponding 2D landmarks (visA, visB, visC) for reliable
+ * visibility gating when `a, b, c` are MediaPipe worldLandmarks.
+ */
+export function calculateAngle3D(
+    a,
+    b,
+    c,
+    minVisibility = DEFAULT_MIN_VISIBILITY,
+    visA = null,
+    visB = null,
+    visC = null
+) {
+    const checkA = visA ?? a;
+    const checkB = visB ?? b;
+    const checkC = visC ?? c;
+
+    if (
+        !isLandmarkValid(checkA, minVisibility) ||
+        !isLandmarkValid(checkB, minVisibility) ||
+        !isLandmarkValid(checkC, minVisibility)
+    ) {
+        return null;
+    }
+
+    if (!hasValid3DCoords(a) || !hasValid3DCoords(b) || !hasValid3DCoords(c)) {
+        return null;
+    }
+
+    const v1x = a.x - b.x;
+    const v1y = a.y - b.y;
+    const v1z = a.z - b.z;
+    const v2x = c.x - b.x;
+    const v2y = c.y - b.y;
+    const v2z = c.z - b.z;
+
+    const mag1Sq = v1x * v1x + v1y * v1y + v1z * v1z;
+    const mag2Sq = v2x * v2x + v2y * v2y + v2z * v2z;
+
+    if (mag1Sq < MIN_VECTOR_LENGTH_SQ || mag2Sq < MIN_VECTOR_LENGTH_SQ) {
+        return null;
+    }
+
+    const dot = v1x * v2x + v1y * v2y + v1z * v2z;
+    const cosTheta = Math.max(-1, Math.min(1, dot / Math.sqrt(mag1Sq * mag2Sq)));
+    return Math.acos(cosTheta) * RAD_TO_DEG;
+}
+
+/**
+ * Combine left and right joint angles into one representative value.
+ * When preferDominant is true, favors the clearly more visible side so an
+ * occluded far limb cannot corrupt the angle in side/angled views.
+ */
+export function selectBilateralAngle(
+    left,
+    right,
+    leftVis = 1,
+    rightVis = 1,
+    preferDominant = false
+) {
+    if (left !== null && right !== null) {
+        if (preferDominant) {
+            if (leftVis - rightVis >= 0.12) return left;
+            if (rightVis - leftVis >= 0.12) return right;
+        }
+        return (left + right) * 0.5;
+    }
+    return left ?? right;
+}
+
 // Calculate knee angle (hip - knee - ankle)
 export function calculateKneeAngle(hip, knee, ankle, minVisibility = DEFAULT_MIN_VISIBILITY) {
     return calculateAngle(hip, knee, ankle, minVisibility);
@@ -147,30 +227,20 @@ export function calculateBilateralAngle(
     const left = calculateAngle(leftA, leftB, leftC, minVisibility, aspectRatio);
     const right = calculateAngle(rightA, rightB, rightC, minVisibility, aspectRatio);
 
-    let avg = null;
-    if (left !== null && right !== null) {
-        if (preferDominant) {
-            const leftVis =
-                ((leftA.visibility ?? 1) + (leftB.visibility ?? 1) + (leftC.visibility ?? 1)) / 3;
-            const rightVis =
-                ((rightA.visibility ?? 1) + (rightB.visibility ?? 1) + (rightC.visibility ?? 1)) / 3;
-            if (leftVis - rightVis >= 0.12) {
-                avg = left;
-            } else if (rightVis - leftVis >= 0.12) {
-                avg = right;
-            } else {
-                avg = (left + right) * 0.5;
-            }
-        } else {
-            avg = (left + right) * 0.5;
-        }
-    } else if (left !== null) {
-        avg = left;
-    } else if (right !== null) {
-        avg = right;
-    }
+    const leftVis =
+        left !== null
+            ? ((leftA.visibility ?? 1) + (leftB.visibility ?? 1) + (leftC.visibility ?? 1)) / 3
+            : 0;
+    const rightVis =
+        right !== null
+            ? ((rightA.visibility ?? 1) + (rightB.visibility ?? 1) + (rightC.visibility ?? 1)) / 3
+            : 0;
 
-    return { left, right, avg };
+    return {
+        left,
+        right,
+        avg: selectBilateralAngle(left, right, leftVis, rightVis, preferDominant)
+    };
 }
 
 /**
@@ -257,6 +327,79 @@ export function createAdaptiveAngleSmoother({
     function reset() {
         smoothed = null;
         lastTimestamp = null;
+    }
+
+    return { update, reset };
+}
+
+function smoothingFactor(dtSec, cutoffHz) {
+    const r = 2 * Math.PI * cutoffHz * dtSec;
+    return r / (r + 1);
+}
+
+/**
+ * One-Euro Filter for variable-FPS angle smoothing with optional glitch clamping.
+ * - Slow/idle motion: low cutoff suppresses jitter smoothly.
+ * - Fast motion: cutoff scales with velocity for minimal lag.
+ */
+export function createOneEuroFilter({
+    minCutoff = 1.0,
+    beta = 0.04,
+    dCutoff = 1.0,
+    maxDegPerSec = 1100
+} = {}) {
+    let prevValue = null;
+    let prevDeriv = 0;
+    let prevTimestamp = null;
+
+    function update(value, timestamp = null) {
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+            return prevValue;
+        }
+
+        if (prevValue === null) {
+            prevValue = value;
+            prevDeriv = 0;
+            prevTimestamp = timestamp;
+            return prevValue;
+        }
+
+        let dtSec = 1 / 30;
+        if (
+            typeof timestamp === "number" &&
+            typeof prevTimestamp === "number" &&
+            timestamp > prevTimestamp
+        ) {
+            dtSec = Math.min(Math.max((timestamp - prevTimestamp) / 1000, 1 / 240), 0.25);
+        }
+
+        let target = value;
+        if (maxDegPerSec > 0 && dtSec > 0.004) {
+            const delta = value - prevValue;
+            const maxStep = maxDegPerSec * dtSec;
+            if (Math.abs(delta) > maxStep) {
+                target = prevValue + Math.sign(delta) * maxStep;
+            }
+        }
+
+        const rawDeriv = (target - prevValue) / dtSec;
+        const aDeriv = smoothingFactor(dtSec, dCutoff);
+        const smoothedDeriv = aDeriv * rawDeriv + (1 - aDeriv) * prevDeriv;
+
+        const cutoff = minCutoff + beta * Math.abs(smoothedDeriv);
+        const aValue = smoothingFactor(dtSec, cutoff);
+        const smoothedValue = aValue * target + (1 - aValue) * prevValue;
+
+        prevValue = smoothedValue;
+        prevDeriv = smoothedDeriv;
+        prevTimestamp = timestamp;
+        return smoothedValue;
+    }
+
+    function reset() {
+        prevValue = null;
+        prevDeriv = 0;
+        prevTimestamp = null;
     }
 
     return { update, reset };

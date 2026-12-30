@@ -32,9 +32,9 @@ export {
 export {
     createRepCounter,
     createPushupCounter,
-    createDeadliftCounter
+    createDeadliftCounter,
+    createBicepCurlCounter
 } from "./repCounter";
-export { createBicepCurlCounter } from "./bicepCurlCounter";
 export { createVelocityTracker } from "./velocityTracker";
 export { createFatigueDetector } from "./fatigueDetector";
 export { createFormAnalyzer } from "./formAnalyzer";

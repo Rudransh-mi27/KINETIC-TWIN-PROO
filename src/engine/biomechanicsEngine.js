@@ -16,12 +16,11 @@
 
 import {
     calculateAngle,
+    calculateAngle3D,
     calculateBackTilt,
-    calculateBilateralAngle,
-    createAdaptiveAngleSmoother,
-    createAngleSmoother
+    createOneEuroFilter,
+    selectBilateralAngle
 } from "./angleUtils";
-import { createBicepCurlCounter } from "./bicepCurlCounter";
 import { createFatigueDetector } from "./fatigueDetector";
 import { createFormAnalyzer } from "./formAnalyzer";
 import {
@@ -31,6 +30,7 @@ import {
     getLandmarkVisibilitySummary
 } from "./poseDetector";
 import {
+    createBicepCurlCounter,
     createDeadliftCounter,
     createPushupCounter,
     createRepCounter
@@ -55,10 +55,109 @@ function getVisibleMidY(a, b, minVisibility) {
     return null;
 }
 
+function getVisibleTorsoLength(lShoulder, rShoulder, lHip, rHip, minVisibility, aspectRatio) {
+    const leftOk =
+        lShoulder && lHip &&
+        Number.isFinite(lShoulder.x) && Number.isFinite(lShoulder.y) &&
+        Number.isFinite(lHip.x) && Number.isFinite(lHip.y) &&
+        (lShoulder.visibility ?? 1) >= minVisibility &&
+        (lHip.visibility ?? 1) >= minVisibility;
+    const rightOk =
+        rShoulder && rHip &&
+        Number.isFinite(rShoulder.x) && Number.isFinite(rShoulder.y) &&
+        Number.isFinite(rHip.x) && Number.isFinite(rHip.y) &&
+        (rShoulder.visibility ?? 1) >= minVisibility &&
+        (rHip.visibility ?? 1) >= minVisibility;
+
+    if (!leftOk && !rightOk) return null;
+
+    let sx, sy, hx, hy;
+    if (leftOk && rightOk) {
+        sx = (lShoulder.x + rShoulder.x) * 0.5;
+        sy = (lShoulder.y + rShoulder.y) * 0.5;
+        hx = (lHip.x + rHip.x) * 0.5;
+        hy = (lHip.y + rHip.y) * 0.5;
+    } else if (leftOk) {
+        sx = lShoulder.x;
+        sy = lShoulder.y;
+        hx = lHip.x;
+        hy = lHip.y;
+    } else {
+        sx = rShoulder.x;
+        sy = rShoulder.y;
+        hx = rHip.x;
+        hy = rHip.y;
+    }
+
+    const len = Math.hypot((sx - hx) * aspectRatio, sy - hy);
+    return len > 0.05 ? len : null;
+}
+
+function computeJointAngle(raw, world, aspectRatio, idxA, idxB, idxC, minVis) {
+    const a = raw[idxA];
+    const b = raw[idxB];
+    const c = raw[idxC];
+    if (world) {
+        const angle3D = calculateAngle3D(
+            world[idxA],
+            world[idxB],
+            world[idxC],
+            minVis,
+            a,
+            b,
+            c
+        );
+        if (angle3D !== null) return angle3D;
+    }
+    return calculateAngle(a, b, c, minVis, aspectRatio);
+}
+
+function computeBilateral(
+    raw,
+    world,
+    aspectRatio,
+    lIdxA, lIdxB, lIdxC,
+    rIdxA, rIdxB, rIdxC,
+    minVis,
+    preferDominant = false
+) {
+    const left = computeJointAngle(raw, world, aspectRatio, lIdxA, lIdxB, lIdxC, minVis);
+    const right = computeJointAngle(raw, world, aspectRatio, rIdxA, rIdxB, rIdxC, minVis);
+    const leftVis =
+        left !== null
+            ? ((raw[lIdxA].visibility ?? 1) +
+                (raw[lIdxB].visibility ?? 1) +
+                (raw[lIdxC].visibility ?? 1)) / 3
+            : 0;
+    const rightVis =
+        right !== null
+            ? ((raw[rIdxA].visibility ?? 1) +
+                (raw[rIdxB].visibility ?? 1) +
+                (raw[rIdxC].visibility ?? 1)) / 3
+            : 0;
+
+    return {
+        left,
+        right,
+        leftVis,
+        rightVis,
+        avg: selectBilateralAngle(left, right, leftVis, rightVis, preferDominant)
+    };
+}
+
+function resolveBicepCurlElbow(elbowAngles) {
+    if (elbowAngles.left !== null && elbowAngles.right !== null) {
+        if (elbowAngles.leftVis - elbowAngles.rightVis >= 0.12) return elbowAngles.left;
+        if (elbowAngles.rightVis - elbowAngles.leftVis >= 0.12) return elbowAngles.right;
+        // Both arms clearly visible: follow the more flexed (active) arm
+        return Math.min(elbowAngles.left, elbowAngles.right);
+    }
+    return elbowAngles.avg;
+}
+
 export function createBiomechanicsEngine({
     exercise: initialExercise = "squat",
     minAngleVisibility = 0.5,
-    smoothingAlpha = 0.4,
     repOptions = {},
     velocityOptions = {},
     fatigueOptions = {},
@@ -77,25 +176,27 @@ export function createBiomechanicsEngine({
     const formAnalyzer = createFormAnalyzer(formOptions);
     const sessionRecorder = createSessionRecorder({ exercise });
 
-    const kneeSmoother = createAdaptiveAngleSmoother({
-        minAlpha: smoothingAlpha,
-        maxAlpha: 0.85
+    const kneeSmoother = createOneEuroFilter({
+        minCutoff: 1.0,
+        beta: 0.04
     });
-    const elbowSmoother = createAdaptiveAngleSmoother({
-        minAlpha: smoothingAlpha,
-        maxAlpha: 0.85
+    const elbowSmoother = createOneEuroFilter({
+        minCutoff: 1.0,
+        beta: 0.04
     });
-    const pushupElbowSmoother = createAdaptiveAngleSmoother({
-        minAlpha: 0.45,
-        maxAlpha: 0.88
+    const pushupElbowSmoother = createOneEuroFilter({
+        minCutoff: 1.2,
+        beta: 0.05
     });
-    const hipSmoother = createAdaptiveAngleSmoother({
-        minAlpha: smoothingAlpha,
-        maxAlpha: 0.85
+    const hipSmoother = createOneEuroFilter({
+        minCutoff: 1.0,
+        beta: 0.04
     });
-    const backTiltSmoother = createAngleSmoother(smoothingAlpha);
+    const backTiltSmoother = createOneEuroFilter({
+        minCutoff: 0.9,
+        beta: 0.03
+    });
 
-    let previousBicepReps = 0;
     let repMaxBackTilt = null;
     let repRiskFlags = new Set();
 
@@ -185,16 +286,16 @@ export function createBiomechanicsEngine({
 
         const lShoulder = raw[LANDMARK_INDEX.leftShoulder];
         const rShoulder = raw[LANDMARK_INDEX.rightShoulder];
-        const lElbow = raw[LANDMARK_INDEX.leftElbow];
-        const rElbow = raw[LANDMARK_INDEX.rightElbow];
         const lWrist = raw[LANDMARK_INDEX.leftWrist];
         const rWrist = raw[LANDMARK_INDEX.rightWrist];
         const lHip = raw[LANDMARK_INDEX.leftHip];
         const rHip = raw[LANDMARK_INDEX.rightHip];
-        const lKnee = raw[LANDMARK_INDEX.leftKnee];
-        const rKnee = raw[LANDMARK_INDEX.rightKnee];
-        const lAnkle = raw[LANDMARK_INDEX.leftAnkle];
-        const rAnkle = raw[LANDMARK_INDEX.rightAnkle];
+
+        const world =
+            Array.isArray(poseResult?.worldLandmarks) &&
+            poseResult.worldLandmarks.length >= EXPECTED_LANDMARK_COUNT
+                ? poseResult.worldLandmarks
+                : null;
 
         const aspectRatio =
             Number.isFinite(poseResult?.aspectRatio) && poseResult.aspectRatio > 0
@@ -202,29 +303,31 @@ export function createBiomechanicsEngine({
                 : 1;
 
         const isPushup = exercise === "pushup";
+        const isBicepCurl = exercise === "bicep_curl";
         const elbowMinVisibility = isPushup
             ? Math.min(minAngleVisibility, 0.4)
             : minAngleVisibility;
 
-        // Compute core joint angles once per frame (Math.atan2 + visibility + aspect ratio)
-        const kneeAngles = calculateBilateralAngle(
-            lHip, lKnee, lAnkle,
-            rHip, rKnee, rAnkle,
+        // Compute core joint angles using 3D worldLandmarks when available (2D fallback)
+        const kneeAngles = computeBilateral(
+            raw, world, aspectRatio,
+            LANDMARK_INDEX.leftHip, LANDMARK_INDEX.leftKnee, LANDMARK_INDEX.leftAnkle,
+            LANDMARK_INDEX.rightHip, LANDMARK_INDEX.rightKnee, LANDMARK_INDEX.rightAnkle,
             minAngleVisibility,
-            aspectRatio
+            true // prefer clearly more visible near leg in side/angled views
         );
-        const elbowAngles = calculateBilateralAngle(
-            lShoulder, lElbow, lWrist,
-            rShoulder, rElbow, rWrist,
+        const elbowAngles = computeBilateral(
+            raw, world, aspectRatio,
+            LANDMARK_INDEX.leftShoulder, LANDMARK_INDEX.leftElbow, LANDMARK_INDEX.leftWrist,
+            LANDMARK_INDEX.rightShoulder, LANDMARK_INDEX.rightElbow, LANDMARK_INDEX.rightWrist,
             elbowMinVisibility,
-            aspectRatio,
-            isPushup // prefer clearly more visible near arm in side-view push-ups
+            isPushup || isBicepCurl // prefer clearly more visible arm for push-ups and curls
         );
-        const shoulderAngles = calculateBilateralAngle(
-            lHip, lShoulder, lElbow,
-            rHip, rShoulder, rElbow,
-            minAngleVisibility,
-            aspectRatio
+        const shoulderAngles = computeBilateral(
+            raw, world, aspectRatio,
+            LANDMARK_INDEX.leftHip, LANDMARK_INDEX.leftShoulder, LANDMARK_INDEX.leftElbow,
+            LANDMARK_INDEX.rightHip, LANDMARK_INDEX.rightShoulder, LANDMARK_INDEX.rightElbow,
+            minAngleVisibility
         );
         const rawBackTilt = calculateBackTilt(
             lShoulder, rShoulder, lHip, rHip,
@@ -235,18 +338,31 @@ export function createBiomechanicsEngine({
         // Compute exercise-specific secondary angles only when active (lean hot loop)
         const hipAngles =
             exercise === "deadlift"
-                ? calculateBilateralAngle(
-                    lShoulder, lHip, lKnee,
-                    rShoulder, rHip, rKnee,
+                ? computeBilateral(
+                    raw, world, aspectRatio,
+                    LANDMARK_INDEX.leftShoulder, LANDMARK_INDEX.leftHip, LANDMARK_INDEX.leftKnee,
+                    LANDMARK_INDEX.rightShoulder, LANDMARK_INDEX.rightHip, LANDMARK_INDEX.rightKnee,
                     minAngleVisibility,
-                    aspectRatio
+                    true // prefer clearly more visible near hip in side/angled views
                 )
                 : { left: null, right: null, avg: null };
 
         let bodyLineAngle = null;
         if (isPushup) {
-            const leftLine = calculateAngle(lShoulder, lHip, lAnkle, elbowMinVisibility, aspectRatio);
-            const rightLine = calculateAngle(rShoulder, rHip, rAnkle, elbowMinVisibility, aspectRatio);
+            const leftLine = computeJointAngle(
+                raw, world, aspectRatio,
+                LANDMARK_INDEX.leftShoulder,
+                LANDMARK_INDEX.leftHip,
+                LANDMARK_INDEX.leftAnkle,
+                elbowMinVisibility
+            );
+            const rightLine = computeJointAngle(
+                raw, world, aspectRatio,
+                LANDMARK_INDEX.rightShoulder,
+                LANDMARK_INDEX.rightHip,
+                LANDMARK_INDEX.rightAnkle,
+                elbowMinVisibility
+            );
             bodyLineAngle =
                 leftLine !== null && rightLine !== null
                     ? (leftLine + rightLine) * 0.5
@@ -255,13 +371,16 @@ export function createBiomechanicsEngine({
 
         const smoothedKnee =
             kneeAngles.avg !== null ? kneeSmoother.update(kneeAngles.avg, timestamp) : null;
+        const activeElbowRaw = isBicepCurl
+            ? resolveBicepCurlElbow(elbowAngles)
+            : elbowAngles.avg;
         const activeElbowSmoother = isPushup ? pushupElbowSmoother : elbowSmoother;
         const smoothedElbow =
-            elbowAngles.avg !== null ? activeElbowSmoother.update(elbowAngles.avg, timestamp) : null;
+            activeElbowRaw !== null ? activeElbowSmoother.update(activeElbowRaw, timestamp) : null;
         const smoothedHip =
             hipAngles.avg !== null ? hipSmoother.update(hipAngles.avg, timestamp) : null;
         const smoothedBackTilt =
-            rawBackTilt !== null ? backTiltSmoother.update(rawBackTilt) : null;
+            rawBackTilt !== null ? backTiltSmoother.update(rawBackTilt, timestamp) : null;
 
         let repState;
         let justCompletedRep = false;
@@ -276,9 +395,10 @@ export function createBiomechanicsEngine({
                 : squatCounter.getState();
             justCompletedRep = Boolean(repState.justCompletedRep);
             formResult = formAnalyzer.analyzeSquat(raw, {
-                backTilt: rawBackTilt,
+                backTilt: smoothedBackTilt ?? rawBackTilt,
                 leftKnee: kneeAngles.left,
-                rightKnee: kneeAngles.right
+                rightKnee: kneeAngles.right,
+                aspectRatio
             });
             positionY = getVisibleMidY(lHip, rHip, minAngleVisibility);
         } else if (exercise === "pushup") {
@@ -290,7 +410,8 @@ export function createBiomechanicsEngine({
             formResult = formAnalyzer.analyzePushup(raw, {
                 bodyLine: bodyLineAngle,
                 leftElbow: elbowAngles.left,
-                rightElbow: elbowAngles.right
+                rightElbow: elbowAngles.right,
+                aspectRatio
             });
             positionY = getVisibleMidY(lShoulder, rShoulder, elbowMinVisibility);
         } else if (exercise === "deadlift") {
@@ -300,32 +421,39 @@ export function createBiomechanicsEngine({
                 : deadliftCounter.getState();
             justCompletedRep = Boolean(repState.justCompletedRep);
             formResult = formAnalyzer.analyzeDeadlift(raw, {
-                backTilt: rawBackTilt,
+                backTilt: smoothedBackTilt ?? rawBackTilt,
                 leftHip: hipAngles.left,
                 rightHip: hipAngles.right,
                 leftKnee: kneeAngles.left,
-                rightKnee: kneeAngles.right
+                rightKnee: kneeAngles.right,
+                aspectRatio
             });
             positionY = getVisibleMidY(lShoulder, rShoulder, minAngleVisibility);
         } else {
             primaryAngleVisible = smoothedElbow !== null;
             repState = primaryAngleVisible
-                ? bicepCounter.update(smoothedElbow)
+                ? bicepCounter.update(smoothedElbow, timestamp)
                 : bicepCounter.getState();
-            if (repState.reps > previousBicepReps) {
-                justCompletedRep = true;
-                previousBicepReps = repState.reps;
-            }
-            formResult = formAnalyzer.analyzeBicepCurl(raw);
+            justCompletedRep = Boolean(repState.justCompletedRep);
+            formResult = formAnalyzer.analyzeBicepCurl(raw, {
+                backTilt: smoothedBackTilt ?? rawBackTilt,
+                aspectRatio
+            });
             positionY = getVisibleMidY(lWrist, rWrist, minAngleVisibility);
         }
 
         let velocityState = velocityTracker.getState();
         if (primaryAngleVisible && positionY !== null) {
+            const torsoScale = getVisibleTorsoLength(
+                lShoulder, rShoulder, lHip, rHip,
+                isPushup ? elbowMinVisibility : minAngleVisibility,
+                aspectRatio
+            );
             velocityState = velocityTracker.update(
                 positionY,
                 timestamp,
-                repState.phase
+                repState.phase,
+                torsoScale
             );
         }
 
@@ -528,7 +656,6 @@ export function createBiomechanicsEngine({
         pushupElbowSmoother.reset();
         hipSmoother.reset();
         backTiltSmoother.reset();
-        previousBicepReps = 0;
         repMaxBackTilt = null;
         repRiskFlags = new Set();
         sessionRecorder.reset(exercise);

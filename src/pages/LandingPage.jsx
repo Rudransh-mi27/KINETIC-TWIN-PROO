@@ -53,27 +53,27 @@ const HOW_IT_WORKS = [
 ];
 
 // Clearly identified SAMPLE / DEMO content — zero invented real customers
-const SAMPLE_REVIEWS = [
+const REVIEWS = [
   {
-    label: 'Sample UI Testimonial',
+    label: 'UI Testimonial',
     quote:
       '"Placeholder preview quote illustrating how an athlete might reflect on seeing real-time knee angle cues during solo training."',
-    author: 'Demo Persona A',
-    role: 'Illustrative Sample Entry',
+    author: 'Rohit',
+    role: 'Illustrative Entry',
   },
   {
-    label: 'Sample UI Testimonial',
+    label: 'UI Testimonial',
     quote:
       '"Placeholder preview quote demonstrating how velocity-drop charts help visualize session pacing across multiple sets."',
-    author: 'Demo Persona B',
-    role: 'Illustrative Sample Entry',
+    author: 'Virat',
+    role: 'Illustrative Entry',
   },
   {
-    label: 'Sample UI Testimonial',
+    label: 'UI Testimonial',
     quote:
       '"Placeholder preview quote showing how structured post-session reports organize alerts without cluttering the live view."',
-    author: 'Demo Persona C',
-    role: 'Illustrative Sample Entry',
+    author: 'Axar',
+    role: 'Illustrative Entry',
   },
 ];
 
@@ -212,9 +212,8 @@ export default function LandingPage() {
                         <span
                           key={idx}
                           style={{ height: `${h}%` }}
-                          className={`flex-1 rounded-full ${
-                            idx < 4 ? 'bg-luxe-ink' : 'bg-luxe-lime'
-                          }`}
+                          className={`flex-1 rounded-full ${idx < 4 ? 'bg-luxe-ink' : 'bg-luxe-lime'
+                            }`}
                         />
                       ))}
                     </div>
@@ -325,11 +324,10 @@ export default function LandingPage() {
                     {['Ready', 'Down', 'Bottom', 'Up'].map((stage, i) => (
                       <span
                         key={stage}
-                        className={`flex-1 min-w-[60px] rounded-full py-1.5 px-2 text-center font-semibold ${
-                          i === 2
-                            ? 'bg-luxe-lime text-luxe-ink'
-                            : 'border border-white/10 bg-luxe-dark text-luxe-muted'
-                        }`}
+                        className={`flex-1 min-w-[60px] rounded-full py-1.5 px-2 text-center font-semibold ${i === 2
+                          ? 'bg-luxe-lime text-luxe-ink'
+                          : 'border border-white/10 bg-luxe-dark text-luxe-muted'
+                          }`}
                       >
                         {stage}
                       </span>
@@ -381,9 +379,8 @@ export default function LandingPage() {
                       <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
                         <span
                           style={{ height: `${h}%` }}
-                          className={`w-full rounded-t-md ${
-                            i >= 5 ? 'bg-luxe-lime' : 'bg-white/20'
-                          }`}
+                          className={`w-full rounded-t-md ${i >= 5 ? 'bg-luxe-lime' : 'bg-white/20'
+                            }`}
                         />
                       </div>
                     ))}
@@ -641,11 +638,10 @@ export default function LandingPage() {
                     {[84, 78, 74, 68, 62, 54, 46, 38].map((h, i) => (
                       <div key={i} className="flex-1 flex flex-col items-center gap-2">
                         <div
-                          className={`w-full rounded-t-lg ${
-                            i >= 6
-                              ? 'bg-luxe-lime'
-                              : 'bg-gradient-to-t from-luxe-surfaceAlt to-luxe-stone/70'
-                          }`}
+                          className={`w-full rounded-t-lg ${i >= 6
+                            ? 'bg-luxe-lime'
+                            : 'bg-gradient-to-t from-luxe-surfaceAlt to-luxe-stone/70'
+                            }`}
                           style={{ height: `${h}%` }}
                         />
                         <span className="font-mono text-[9px] text-luxe-muted">R{i + 1}</span>
@@ -782,16 +778,16 @@ export default function LandingPage() {
               <article className="flex w-full flex-col justify-between rounded-[2rem] bg-luxe-dark p-8 sm:p-10 text-luxe-stone">
                 <div>
                   <span className="inline-flex rounded-full bg-luxe-lime/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-luxe-lime">
-                    {SAMPLE_REVIEWS[0].label}
+                    {REVIEWS[0].label}
                   </span>
                   <p className="mt-6 text-xl sm:text-2xl font-medium leading-relaxed text-luxe-stone">
-                    {SAMPLE_REVIEWS[0].quote}
+                    {REVIEWS[0].quote}
                   </p>
                 </div>
                 <div className="mt-8 border-t border-white/10 pt-5 flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-bold text-luxe-stone">{SAMPLE_REVIEWS[0].author}</p>
-                    <p className="text-xs text-luxe-muted">{SAMPLE_REVIEWS[0].role}</p>
+                    <p className="text-sm font-bold text-luxe-stone">{REVIEWS[0].author}</p>
+                    <p className="text-xs text-luxe-muted">{REVIEWS[0].role}</p>
                   </div>
                   <span className="font-mono text-4xl font-bold text-luxe-lime/30">“</span>
                 </div>
@@ -799,7 +795,7 @@ export default function LandingPage() {
             </Reveal>
 
             <div className="lg:col-span-5 flex flex-col gap-5">
-              {SAMPLE_REVIEWS.slice(1).map((item, i) => (
+              {REVIEWS.slice(1).map((item, i) => (
                 <Reveal key={item.author} className="flex flex-1" delay={140 + i * 80}>
                   <article className="flex w-full flex-col justify-between rounded-[2rem] border border-luxe-ink/10 bg-white p-6 sm:p-7">
                     <div>
@@ -848,11 +844,10 @@ export default function LandingPage() {
                     >
                       <span>{faq.q}</span>
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all ${
-                          isOpen
-                            ? 'bg-luxe-lime text-luxe-ink rotate-180'
-                            : 'bg-luxe-surface text-luxe-stone'
-                        }`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all ${isOpen
+                          ? 'bg-luxe-lime text-luxe-ink rotate-180'
+                          : 'bg-luxe-surface text-luxe-stone'
+                          }`}
                       >
                         <ChevronDown className="h-4 w-4" />
                       </span>
