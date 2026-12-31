@@ -344,7 +344,7 @@ export default function LiveWorkout() {
       <div className={`rounded-2xl border p-4 sm:p-5 ${cardSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-kinetic-accent">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-luxe-ink' : 'text-kinetic-accent'}`}>
               Select Exercise
             </p>
             <p className={`text-xs mt-0.5 ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
@@ -376,7 +376,9 @@ export default function LiveWorkout() {
               onClick={() => updateSetting('voiceEnabled', !settings.voiceEnabled)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 settings.voiceEnabled
-                  ? 'border-kinetic-accent/40 bg-kinetic-accent/15 text-kinetic-accentLight'
+                  ? isLight
+                    ? 'border-luxe-ink bg-luxe-ink text-luxe-lime'
+                    : 'border-kinetic-accent/40 bg-kinetic-accent/15 text-kinetic-accentLight'
                   : isLight
                   ? 'border-slate-200 bg-slate-100 text-slate-600'
                   : 'border-white/10 bg-white/5 text-kinetic-muted'
@@ -421,7 +423,7 @@ export default function LiveWorkout() {
                     : isLight
                     ? 'border-kinetic-borderLight bg-kinetic-surface/70 text-kinetic-ink hover:border-teal-600/30'
                     : 'border-white/10 bg-white/[0.03] text-kinetic-muted hover:bg-white/[0.07]'
-                } ${active && isLight && ex.backendSupported ? '!text-kinetic-ink !bg-teal-50 !border-teal-600' : ''}`}
+                } ${active && isLight && ex.backendSupported ? '!text-luxe-ink !bg-luxe-lime/25 !border-luxe-ink' : ''}`}
               >
                 <span className="text-sm font-bold">{ex.label}</span>
                 <span
@@ -429,7 +431,7 @@ export default function LiveWorkout() {
                     ex.backendSupported
                       ? active
                         ? isLight
-                          ? 'text-teal-700'
+                          ? 'text-luxe-ink/80'
                           : 'text-kinetic-accentLight'
                         : isLight
                         ? 'text-kinetic-inkMuted'
@@ -487,7 +489,7 @@ export default function LiveWorkout() {
                 : 'border-kinetic-border bg-white/[0.03] text-kinetic-muted'
             }`}
           >
-            <Info className="h-4 w-4 shrink-0 mt-0.5 text-kinetic-accent" />
+            <Info className={`h-4 w-4 shrink-0 mt-0.5 ${isLight ? 'text-luxe-ink' : 'text-kinetic-accent'}`} />
             <span>
               Angle calculations, velocity estimates, and posture alerts are application
               estimates derived from 2D webcam landmarks. They are <strong>not</strong> medically
@@ -501,15 +503,21 @@ export default function LiveWorkout() {
           {/* Primary Counters */}
           <div className={`rounded-2xl border p-5 ${cardSurface}`}>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-kinetic-muted">
+              <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
                 Live Rep Counter
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
                   currentPhase === 'down' || currentPhase === 'bottom'
-                    ? 'border-sky-400/35 bg-sky-500/15 text-sky-300'
+                    ? isLight
+                      ? 'border-sky-500/40 bg-sky-100 text-sky-800'
+                      : 'border-sky-400/35 bg-sky-500/15 text-sky-300'
                     : currentPhase === 'up'
-                    ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                    ? isLight
+                      ? 'border-emerald-500/40 bg-emerald-100 text-emerald-800'
+                      : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                    : isLight
+                    ? 'border-luxe-ink/15 bg-luxe-stoneAlt text-kinetic-inkMuted'
                     : 'border-white/15 bg-white/5 text-kinetic-muted'
                 }`}
               >
@@ -524,8 +532,8 @@ export default function LiveWorkout() {
                 {currentReps}
               </p>
               <div className="text-right">
-                <p className="text-[11px] text-kinetic-muted">Workout Timer</p>
-                <p className="font-mono text-lg font-semibold text-kinetic-accentLight">
+                <p className={`text-[11px] font-medium ${isLight ? 'text-kinetic-ink' : 'text-kinetic-muted'}`}>Workout Timer</p>
+                <p className={`font-mono text-lg font-semibold ${isLight ? 'text-kinetic-ink' : 'text-kinetic-accentLight'}`}>
                   {formatDuration(elapsedSec)}
                 </p>
               </div>
@@ -537,7 +545,7 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">{primaryAngle.label}</p>
+                <p className={isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}>{primaryAngle.label}</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
                   {primaryAngle.value !== null && primaryAngle.value !== undefined
                     ? `${Math.round(primaryAngle.value)}°`
@@ -550,7 +558,7 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Back Tilt</p>
+                <p className={isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}>Back Tilt</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
                   {liveFrame?.angles?.backTilt !== null &&
                   liveFrame?.angles?.backTilt !== undefined
@@ -564,7 +572,7 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Velocity</p>
+                <p className={isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}>Velocity</p>
                 <p className="mt-1 font-mono text-lg font-semibold">
                   {displayVelocity !== null ? `${displayVelocity.toFixed(2)}` : '—'}
                 </p>
@@ -575,7 +583,7 @@ export default function LiveWorkout() {
                   isLight ? 'bg-kinetic-surface' : 'bg-white/[0.04]'
                 }`}
               >
-                <p className="text-kinetic-muted">Velocity Drop</p>
+                <p className={isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}>Velocity Drop</p>
                 <p
                   className={`mt-1 font-mono text-lg font-semibold ${
                     liveFrame?.meta?.fatigueDetected
@@ -620,7 +628,9 @@ export default function LiveWorkout() {
                 !selectedExercise.backendSupported ||
                 currentReps === 0
               }
-              className="btn-primary mt-5 w-full py-3"
+              className={`btn-primary mt-5 w-full py-3 ${
+                isLight ? 'disabled:bg-luxe-stoneAlt disabled:text-luxe-inkMuted disabled:opacity-100' : ''
+              }`}
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -667,7 +677,7 @@ export default function LiveWorkout() {
           {/* Real-Time Feedback Panel */}
           <div className={`rounded-2xl border p-5 ${cardSurface}`}>
             <h3 className="text-sm font-bold flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-kinetic-accent" />
+              <ShieldAlert className={`h-4 w-4 ${isLight ? 'text-luxe-ink' : 'text-kinetic-accent'}`} />
               Real-Time Feedback
             </h3>
 
@@ -685,7 +695,7 @@ export default function LiveWorkout() {
 
             <div className="mt-3 max-h-56 overflow-y-auto space-y-2 pr-1">
               {feedbackLog.length === 0 ? (
-                <p className={`text-xs ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
+                <p className={`text-xs ${isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}`}>
                   Rep completions and posture alerts will appear here once camera tracking detects
                   movement. No values are simulated.
                 </p>
@@ -706,7 +716,7 @@ export default function LiveWorkout() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="leading-snug">{item.message}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-kinetic-muted">{item.time}</p>
+                      <p className={`mt-0.5 font-mono text-[10px] ${isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}`}>{item.time}</p>
                     </div>
                   </div>
                 ))
@@ -716,14 +726,14 @@ export default function LiveWorkout() {
 
           {/* Recorded Form Cues */}
           <div className={`rounded-2xl border p-5 ${cardSurface}`}>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-kinetic-muted">
+            <h3 className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-kinetic-ink' : 'text-kinetic-muted'}`}>
               Setup & Form Checklist
             </h3>
             <ul className="mt-3 space-y-2 text-xs">
               {selectedExercise.formCues.map((cue) => (
                 <li key={cue} className="flex items-start gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-kinetic-accent" />
-                  <span className={isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}>
+                  <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${isLight ? 'text-emerald-700' : 'text-kinetic-accent'}`} />
+                  <span className={isLight ? 'font-medium text-kinetic-ink' : 'text-kinetic-muted'}>
                     {cue}
                   </span>
                 </li>

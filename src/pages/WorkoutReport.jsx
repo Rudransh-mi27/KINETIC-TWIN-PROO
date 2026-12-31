@@ -182,14 +182,14 @@ export default function WorkoutReport() {
           <ArrowLeft className="h-4 w-4" />
           Back to Workout History
         </Link>
-        <span className="font-mono text-[11px] text-kinetic-muted">ID: {report.id}</span>
+        <span className={`font-mono text-[11px] ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>ID: {report.id}</span>
       </div>
 
       {/* Session Header */}
       <section className={`rounded-3xl border p-6 sm:p-7 ${cardSurface}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-kinetic-accent">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-accent'}`}>
               Detailed Workout Report
             </p>
             <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -425,14 +425,14 @@ export default function WorkoutReport() {
                         {rep.status}
                       </span>
                     </td>
-                    <td className="py-3 px-5 font-sans text-kinetic-muted">
+                    <td className={`py-3 px-5 font-sans ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
                       {rep.alert || '—'}
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-6 text-center font-sans text-kinetic-muted">
+                  <td colSpan={8} className={`py-6 text-center font-sans ${isLight ? 'text-kinetic-inkMuted' : 'text-kinetic-muted'}`}>
                     No repetition breakdown available.
                   </td>
                 </tr>

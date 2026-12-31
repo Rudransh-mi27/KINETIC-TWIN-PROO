@@ -201,13 +201,13 @@ export default function Dashboard() {
           }`}
         >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-luxe-muted">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
               Today&apos;s Summary
             </span>
             <p className="mt-2 font-mono text-3xl sm:text-4xl font-bold tracking-tight">
               {loading ? '…' : error ? '—' : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'}`}
             </p>
-            <p className="mt-1.5 text-xs text-luxe-muted">
+            <p className={`mt-1.5 text-xs ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
               {error
                 ? import.meta.env.DEV
                   ? 'Backend unavailable'
@@ -215,7 +215,13 @@ export default function Dashboard() {
                 : `${todayReps} reps logged today`}
             </p>
           </div>
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-luxe-lime/15 text-luxe-lime border border-luxe-lime/30">
+          <div
+            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${
+              isLight
+                ? 'bg-luxe-ink text-luxe-lime border-luxe-ink'
+                : 'bg-luxe-lime/15 text-luxe-lime border-luxe-lime/30'
+            }`}
+          >
             <Calendar className="h-6 w-6" />
           </div>
         </div>
@@ -228,16 +234,16 @@ export default function Dashboard() {
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-luxe-muted">
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
               Completed Sessions
             </span>
-            <Activity className="h-4 w-4 text-luxe-lime" />
+            <Activity className={`h-4 w-4 ${isLight ? 'text-luxe-ink' : 'text-luxe-lime'}`} />
           </div>
           <div className="mt-4 flex items-baseline gap-3">
             <p className="font-mono text-4xl font-bold tracking-tight">
               {loading ? '…' : error ? '—' : sessions.length}
             </p>
-            <span className="text-xs text-luxe-muted">
+            <span className={`text-xs ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
               {sessions.length === 0 && !error
                 ? 'None yet'
                 : import.meta.env.DEV
