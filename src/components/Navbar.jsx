@@ -118,12 +118,12 @@ export default function Navbar() {
           </nav>
           <div className="mt-3 border-t border-luxe-borderLight pt-3">
             <Link
-              to="/app"
+              to="/app/workout"
               onClick={() => setMobileOpen(false)}
-              className="flex w-full items-center justify-between rounded-full bg-luxe-ink pl-5 pr-1.5 py-1.5 text-sm font-bold text-luxe-stone"
+              className="flex w-full items-center justify-between rounded-full bg-luxe-lime pl-5 pr-1.5 py-1.5 text-sm font-bold text-luxe-ink shadow-[0_12px_30px_-8px_rgba(216,247,64,0.5)] transition-colors hover:bg-luxe-limeHover"
             >
-              <span>Get Started</span>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-luxe-lime text-luxe-ink">
+              <span>Start Workout</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-luxe-ink text-luxe-lime">
                 <ArrowUpRight className="h-4 w-4" />
               </span>
             </Link>
