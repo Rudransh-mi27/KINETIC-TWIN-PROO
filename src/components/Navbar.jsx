@@ -57,11 +57,10 @@ export default function Navbar() {
                 key={item.id}
                 href={item.href}
                 onClick={() => setActiveId(item.id)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 ${
-                  isActive
-                    ? 'bg-luxe-lime text-luxe-ink shadow-sm'
-                    : 'text-luxe-inkMuted hover:bg-luxe-stone hover:text-luxe-ink'
-                }`}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 ${isActive
+                  ? 'bg-luxe-lime text-luxe-ink shadow-sm'
+                  : 'text-luxe-inkMuted hover:bg-luxe-stone hover:text-luxe-ink'
+                  }`}
               >
                 {item.label}
               </a>
@@ -72,11 +71,11 @@ export default function Navbar() {
         {/* Right Action Pill + Mobile Toggle */}
         <div className="pointer-events-auto flex items-center gap-2">
           <Link
-            to="/app"
-            className="hidden sm:inline-flex items-center gap-2.5 rounded-full border border-luxe-ink/10 bg-white/95 pl-5 pr-1.5 py-1.5 text-xs font-bold text-luxe-ink shadow-[0_10px_28px_-10px_rgba(14,17,15,0.28)] backdrop-blur-md transition-all hover:bg-white hover:scale-[1.02]"
+            to="/app/workout"
+            className="group hidden sm:inline-flex items-center gap-2.5 rounded-full border border-luxe-ink/15 bg-luxe-lime pl-5 pr-1.5 py-1.5 text-xs font-bold text-luxe-ink shadow-[0_12px_30px_-8px_rgba(216,247,64,0.55)] transition-all duration-200 hover:bg-luxe-limeHover hover:-translate-y-0.5 hover:scale-[1.03]"
           >
-            <span>Get Started</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-luxe-lime text-luxe-ink transition-transform duration-200">
+            <span>Start Workout</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-luxe-ink text-luxe-lime transition-transform duration-200 group-hover:rotate-12">
               <ArrowUpRight className="h-4 w-4" />
             </span>
           </Link>
@@ -107,11 +106,10 @@ export default function Navbar() {
                     setActiveId(item.id);
                     setMobileOpen(false);
                   }}
-                  className={`rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-luxe-lime text-luxe-ink'
-                      : 'text-luxe-inkMuted hover:bg-luxe-stone hover:text-luxe-ink'
-                  }`}
+                  className={`rounded-2xl px-4 py-2.5 text-sm font-semibold transition-colors ${isActive
+                    ? 'bg-luxe-lime text-luxe-ink'
+                    : 'text-luxe-inkMuted hover:bg-luxe-stone hover:text-luxe-ink'
+                    }`}
                 >
                   {item.label}
                 </a>
