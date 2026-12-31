@@ -114,7 +114,7 @@ export default function AIChat() {
             </div>
             <div>
               <h1 className="text-sm font-bold leading-tight">Kinetic AI Coach</h1>
-              <p className="flex items-center gap-1.5 text-[11px] font-medium text-luxe-muted">
+              <p className={`flex items-center gap-1.5 text-[11px] font-medium ${isLight ? 'text-luxe-inkMuted' : 'text-luxe-muted'}`}>
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Online · English &amp; Hinglish
               </p>
@@ -256,7 +256,11 @@ export default function AIChat() {
           {charCount >= 800 && (
             <p
               className={`text-right font-mono text-[10px] ${
-                charCount >= MAX_MESSAGE_LENGTH ? 'text-rose-400' : 'text-luxe-muted'
+                charCount >= MAX_MESSAGE_LENGTH
+                  ? 'text-rose-500'
+                  : isLight
+                  ? 'text-luxe-inkMuted'
+                  : 'text-luxe-muted'
               }`}
             >
               {charCount}/{MAX_MESSAGE_LENGTH}
