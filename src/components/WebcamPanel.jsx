@@ -217,6 +217,11 @@ export default function WebcamPanel({
   }, [onBeforeStart, onCameraStateChange, runLoop]);
 
   useEffect(() => {
+    // Preload pose model silently when entering /app/workout so Start Camera feels instant
+    initializePoseDetector({ delegate: 'GPU' }).catch(() => {
+      // Errors are surfaced explicitly when the user clicks Start Camera
+    });
+
     return () => {
       runningRef.current = false;
       if (rafRef.current) {
